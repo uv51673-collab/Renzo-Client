@@ -1,0 +1,73 @@
+// Loads the real renderer in Chromium with a mocked window.frost; checks images, console errors, nav and layout.
+// Needs Playwright: npm i -D playwright (dev only). Run: node tests/ui/renzo_ui_check.js
+const { chromium } = require('playwright');
+const path = require('path');
+const root = path.resolve(__dirname, '..', '..');
+const mock = () => {
+  const ok = (o = {}) => Promise.resolve({ ok: true, ...o });
+  const noop = () => () => {};
+  window.frost = {
+    log() {}, windowControl() {}, appInfo: () => Promise.resolve({ name: 'Renzo Client', version: '0.1.0', platform: 'linux', arch: 'x64', electron: '28', totalMemMB: 16384, dataDir: '/x' }),
+    getVersions: () => ok({ versions: [] }),
+    profiles: { list: () => ok({ profiles: [{ id: 'p1', name: 'RenzoTheGoat', model: 'classic', skin: null }], selected: 'p1', selectedId: 'p1' }), select: ok, add: ok, rename: ok, remove: ok },
+    skins: { list: () => ok({ skins: [] }), import: ok, read: () => ok({}) },
+    settings: { get: () => Promise.resolve({ limits: { min: 1024, max: 8192 }, memoryMB: 4096, java: { mode: 'auto' } }), set: ok },
+    java: { detect: () => ok({ runtimes: [], problems: [] }), need: () => ok({}) },
+    game: { launch: () => ok(), stop: ok, state: () => Promise.resolve({}), onStatus: noop },
+    install: { start: ok, cancel: ok, status: () => ok({ installed: true }), installed: () => ok({ installed: true }), onProgress: noop },
+    loader: { info: () => ok({ available: true }) },
+    servers: { list: () => ok({ servers: [{ id: 's1', name: 'My server', host: 'play.example.net', port: 25565, explicitPort: false, favorite: true }] }), ping: () => ok({ status: { online: true, players: { online: 3, max: 20 }, latencyMs: 42 } }), add: ok, update: ok, remove: ok },
+    modrinth: { search: () => ok({ hits: [] }), onProgress: noop }, instances: { list: () => ok({ instances: [] }), onProgress: noop },
+    crash: { list: () => ok({ items: [] }) }, performance: { mods: () => ok({ mods: [] }) },
+  };
+  // Anything the mock does not define answers with an empty-but-valid reply, so pages that are not under test still render.
+  const empty = () => Promise.resolve({ ok: true, mods: [], hits: [], categories: [], versions: [], runtimes: [], problems: [], items: [], list: [], files: [], crashes: [], backups: [], jars: [], total: 0 });
+  const fill = (o) => new Proxy(o, { get: (t, k) => (k in t ? (t[k] && typeof t[k] === 'object' && !Array.isArray(t[k]) ? fill(t[k]) : t[k]) : typeof k === 'string' ? empty : undefined) });
+  window.frost = fill(window.frost);
+  localStorage.setItem('frost.selectedVersion', '1.21.11'); localStorage.setItem('frost.loaders', JSON.stringify({ '1.21.11': 'fabric' }));
+};
+(async () => {
+  const b = await chromium.launch();
+  let fail = 0;
+  const t = (n, c, x = '') => { if (!c) fail++; console.log(`${c ? 'PASS' : 'FAIL'}  ${n}${x ? '  ' + x : ''}`); };
+  for (const [w, h] of [[900, 560], [1180, 720], [1600, 900]]) {
+    const p = await b.newPage({ viewport: { width: w, height: h } });
+    const bad = [];
+    p.on('console', (m) => { if (m.type() === 'error') bad.push(m.text()); });
+    p.on('pageerror', (e) => bad.push('pageerror ' + e.message));
+    p.on('requestfailed', (r) => bad.push('requestfailed ' + r.url()));
+    await p.addInitScript(mock);
+    await p.goto('file://' + root + '/renderer/index.html');
+    await p.waitForSelector('.r-home'); await p.waitForTimeout(500);
+    const imgs = await p.$$eval('img', (is) => is.map((i) => ({ s: i.getAttribute('src'), ok: i.complete && i.naturalWidth > 0 })));
+    t(`${w}x${h}: all ${imgs.length} images loaded`, imgs.length >= 7 && imgs.every((i) => i.ok), JSON.stringify(imgs.filter((i) => !i.ok)));
+    const navs = await p.$$eval('#nav a:not(.me)', (a) => a.map((x) => x.textContent.trim()));
+    t(`${w}x${h}: 11 sidebar items`, navs.length === 11, navs.join(','));
+    const ov = await p.evaluate(() => { const pg = document.getElementById('page'); return document.documentElement.scrollWidth > innerWidth || pg.scrollWidth > pg.clientWidth; });
+    t(`${w}x${h}: no horizontal overflow`, !ov);
+    t(`${w}x${h}: footer visible`, await p.$eval('.footbar', (f) => f.getBoundingClientRect().bottom <= innerHeight + 1));
+    const txt = await p.$eval('.r-hero-sub', (e) => e.textContent);
+    t(`${w}x${h}: hero shows real version+loader`, /1\.21\.11/.test(txt) && /Fabric/.test(txt), txt);
+    t(`${w}x${h}: icons rendered`, await p.$$eval('#nav svg', (s) => s.every((x) => x.children.length >= 1)));
+    const distort = await p.$$eval('.r-thumb', (is) => is.map((i) => i.naturalWidth / i.naturalHeight));
+    t(`${w}x${h}: thumbnails keep aspect (object-fit)`, (await p.$$eval('.r-thumb', (is) => is.every((i) => getComputedStyle(i).objectFit === 'cover'))) && distort.length === 2);
+    if (w === 1180) {
+      await p.click('.r-wide'); await p.waitForTimeout(200);
+      t('server check shows Online + players', /Online/.test(await p.$eval('.r-badge', (e) => e.textContent)) && /3 \/ 20/.test(await p.$eval('.r-servers', (e) => e.textContent)));
+      for (const id of ['versions', 'instances', 'mods', 'performance', 'skins', 'accounts', 'servers', 'crash', 'settings', 'about']) {
+        await p.evaluate((i) => { location.hash = '#' + i; }, id); await p.waitForTimeout(150);
+        const cur = await p.$eval('#nav a[aria-current="page"]', (e) => e.getAttribute('href'));
+        t(`nav #${id} opens`, cur === '#' + id && (await p.$eval('#page', (e) => e.textContent.length)) > 20);
+      }
+      await p.evaluate(() => { location.hash = '#home'; }); await p.waitForTimeout(150);
+      await p.click('.r-short[href="#mods"]'); await p.waitForTimeout(150);
+      t('Quick Play Mods shortcut works', (await p.evaluate(() => location.hash)) === '#mods');
+      await p.evaluate(() => { location.hash = '#home'; }); await p.waitForTimeout(150);
+    }
+    await p.screenshot({ path: path.join(__dirname, `home-${w}.png`) });
+    t(`${w}x${h}: no console errors`, bad.length === 0, bad.join(' | ').slice(0, 300));
+    await p.close();
+  }
+  await b.close();
+  console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED'); process.exit(fail ? 1 : 0);
+})();

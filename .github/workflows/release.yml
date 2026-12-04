@@ -1,0 +1,48 @@
+# Builds Renzo Client installers on GitHub and publishes them to the PUBLIC releases repo.
+# Trigger: push a tag like v0.1.1 (the tag must match "version" in package.json), or run it by hand.
+# Needs: secret RELEASES_TOKEN (fine-grained token, "Contents: Read and write" on the releases repo only).
+# Optional: repository variable RELEASES_REPO (default: renzo-client_, same owner as this repo).
+name: release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            targets: --linux deb AppImage
+          - os: windows-latest
+            targets: --win nsis
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Check tag matches package.json version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          V=$(node -p "require('./package.json').version")
+          [ "v$V" = "${GITHUB_REF_NAME}" ] || { echo "Tag ${GITHUB_REF_NAME} does not match package.json version v$V"; exit 1; }
+      - name: Unit tests
+        run: npm test
+      - name: Build and publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          REPO_NAME: ${{ vars.RELEASES_REPO || 'renzo-client_' }}
+        run: |
+          [ -n "$GH_TOKEN" ] || { echo "Secret RELEASES_TOKEN is missing."; exit 1; }
+          npx electron-builder ${{ matrix.targets }} --publish always \
+            -c.publish.provider=github \
+            -c.publish.owner=${{ github.repository_owner }} \
+            -c.publish.repo=$REPO_NAME \
+            -c.publish.releaseType=release

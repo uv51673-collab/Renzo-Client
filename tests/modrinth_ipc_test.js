@@ -1,0 +1,33 @@
+const path=require('path');
+const R=require((__dirname+'/../modrinth-ipc.js'));
+let ok=0,bad=0; const t=(n,c,x='')=>{c?ok++:bad++;console.log(c?'PASS':'FAIL',n,c?'':x)};
+const handlers={}; const calls=[]; let job=null; let confirmAnswer=0; const logs=[];
+const fakeMr=new Proxy({},{get:(_,name)=>async(a)=>{calls.push([name,a]); if(name==='installed')return[{filename:'a.jar'}]; if(name==='install'){ t('job is set while installing',job&&job.id==='content'); return {installed:['x.jar']}; } if(name==='plan')return {id:'p1',canInstall:true}; if(name==='categories')return [{name:'x'}]; return {hits:[]}; }});
+let installedVanilla=true, fabricInstalled=true;
+const inst={installed:()=>installedVanilla?{id:'9.9.9'}:null,findLoaderInstall:()=>fabricInstalled?{id:'f'}:null};
+class Cancelled extends Error{}
+R.register({ipcMain:{handle:(c,f)=>handlers[c]=f},dialog:{showMessageBox:async()=>({response:confirmAnswer})},BrowserWindow:{fromWebContents:()=>null},getInstaller:()=>inst,getMr:()=>fakeMr,getFabric:()=>({install:async()=>({})}),getVersionEntry:async()=>({url:'https://example.test/mc.json',sha1:'a'.repeat(40)}),instancesRoot:()=>'/data/instances',getJob:()=>job,setJob:(j)=>{job=j},logLine:(x)=>logs.push(x),describeError:(e)=>e.message,Cancelled});
+const ev={sender:{isDestroyed:()=>false,send(){}}};
+const last=(n)=>calls.filter(c=>c[0]===n).pop();
+(async()=>{
+ let r=await handlers['mr:plan'](ev,{type:'mod',projectId:'ABC',mc:'9.9.9',loader:'vanilla'}); t('mods with Vanilla chosen -> clear "needs Fabric" error',!r.ok&&/Mods need Fabric/.test(r.error),JSON.stringify(r));
+ fabricInstalled=false; r=await handlers['mr:plan'](ev,{type:'mod',projectId:'ABC',mc:'9.9.9',loader:'fabric'}); t('mods without Fabric installed -> clear error',!r.ok&&/Fabric is not installed/.test(r.error));
+ fabricInstalled=true; r=await handlers['mr:plan'](ev,{type:'mod',projectId:'ABC',mc:'9.9.9',loader:'fabric'});
+ t('mods plan: instance folder is the one the game launches (fabric-<version>)',r.ok&&last('plan')[1].instDir==='/data/instances/fabric-9.9.9'&&last('plan')[1].loader==='fabric',JSON.stringify(last('plan')));
+ r=await handlers['mr:plan'](ev,{type:'resourcepack',projectId:'ABC',mc:'9.9.9',loader:'vanilla'}); t('resource pack plan: vanilla folder, no loader sent',r.ok&&last('plan')[1].instDir==='/data/instances/vanilla-9.9.9'&&last('plan')[1].loader===null);
+ installedVanilla=false; fabricInstalled=false; r=await handlers['mr:plan'](ev,{type:'resourcepack',projectId:'ABC',mc:'9.9.9',loader:'vanilla'}); t('resource pack when the version is not installed -> asks to install first',!r.ok&&/Install Minecraft 9.9.9 first/.test(r.error)); installedVanilla=true; fabricInstalled=true;
+ r=await handlers['mr:plan'](ev,{type:'resourcepack',projectId:'ABC',mc:'../../x',loader:'vanilla'}); t('bad Minecraft version is refused before touching anything',!r.ok);
+ r=await handlers['mr:plan'](ev,{type:'resourcepack',projectId:'ABC',mc:'9.9.9',loader:'forge'}); t('unknown loader refused',!r.ok&&/Unknown loader/.test(r.error));
+ r=await handlers['mr:modpackInstall'](ev,{projectId:'ABC',versionId:'v1',mc:'9.9.9',loader:'forge'}); t('unsupported modpack runtime is explicitly refused and the job slot is freed',!r.ok&&/currently installs and launches only Vanilla and Fabric/.test(r.error)&&job===null);
+ await handlers['mr:search'](ev,{type:'resourcepack',loader:'fabric',query:'x'}); t('search: resource packs never send a loader',last('search')[1].loader===null);
+ await handlers['mr:search'](ev,{type:'mod',loader:'fabric',query:'x'}); t('search: mods send fabric',last('search')[1].loader==='fabric');
+ await handlers['mr:search'](ev,{type:'mod',query:'x'}); t('search: mods without a loader choice send none',last('search')[1].loader===null);
+ r=await handlers['mr:categories'](ev,'mod'); t('categories wrapped as ok',r.ok&&r.categories[0].name==='x');
+ r=await handlers['mr:install'](ev,'p1'); t('install ok and the job slot is freed afterwards',r.ok&&job===null);
+ job={id:'minecraft'}; r=await handlers['mr:install'](ev,'p1'); t('install refused while another install runs',!r.ok&&/already running/.test(r.error)); job=null;
+ r=await handlers['mr:installed'](ev,{type:'mod',mc:'9.9.9',loader:'fabric'}); t('installed list uses the fabric instance',r.ok&&last('installed')[1].instDir==='/data/instances/fabric-9.9.9'&&r.items.length===1);
+ r=await handlers['mr:toggle'](ev,{mc:'9.9.9',loader:'fabric',filename:'a.jar'}); t('toggle then returns the fresh list',r.ok&&last('toggle')[1].filename==='a.jar'&&r.items.length===1);
+ confirmAnswer=1; calls.length=0; r=await handlers['mr:remove'](ev,{type:'mod',mc:'9.9.9',loader:'fabric',filename:'a.jar'}); t('remove: Cancel in the confirmation deletes nothing',r.ok&&r.cancelled&&!calls.some(c=>c[0]==='removeFile'));
+ confirmAnswer=0; r=await handlers['mr:remove'](ev,{type:'mod',mc:'9.9.9',loader:'fabric',filename:'a.jar'}); t('remove: confirmed -> removeFile called with that name',r.ok&&last('removeFile')[1].filename==='a.jar');
+ console.log(`\n${ok} passed, ${bad} failed`); process.exit(bad?1:0);
+})();

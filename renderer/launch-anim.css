@@ -1,0 +1,30 @@
+.fl { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; overflow: hidden; background: #060b1c; opacity: 0; transition: opacity .32s ease; }
+.fl::before { content: ""; position: absolute; inset: -6%; background: url("../assets/renzo/hero.webp") 70% 40% / cover no-repeat; filter: blur(2px) saturate(1.1); opacity: .5; animation: fl-drift 16s ease-in-out infinite alternate; will-change: transform; }
+.fl::after { content: ""; position: absolute; inset: 0; background: radial-gradient(520px 320px at 50% 46%, rgba(6, 11, 28, .4), rgba(6, 11, 28, .93) 80%); }
+.fl.on { display: flex; opacity: 1; animation: fl-in .35s ease-out; }
+.fl.on.out { opacity: 0; }
+.fl-box { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; }
+.fl-logo { position: relative; width: 150px; height: 150px; display: grid; place-items: center; }
+.fl-logo img { width: 118px; height: 118px; filter: drop-shadow(0 0 22px rgba(77, 141, 255, .7)); animation: fl-float 3.2s ease-in-out infinite; will-change: transform; }
+.fl-ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(44, 70, 144, .5); border-top-color: #6aa2ff; border-right-color: #3b7bf5; animation: fl-spin 1.2s linear infinite; will-change: transform; }
+.fl-text { margin-top: 14px; font-size: 22px; font-weight: 800; letter-spacing: .08em; color: #f2f6ff; text-shadow: 0 2px 14px rgba(0, 0, 0, .8); }
+.fl-sub { min-height: 18px; font-size: 13px; color: #a9b8dd; }
+.fl-box::after { content: ""; display: block; width: 260px; height: 4px; margin-top: 14px; border-radius: 3px; background: linear-gradient(90deg, transparent 0, #3b7bf5 40%, #8fb8ff 50%, #3b7bf5 60%, transparent 100%) 0 0 / 200% 100% rgba(27, 47, 99, .8); animation: fl-slide 1.6s ease-in-out infinite; box-shadow: 0 0 12px rgba(77, 141, 255, .5); }
+.fl-hide { margin-top: 12px; padding: 6px 18px; border-radius: 10px; border: 1px solid #2c4690; background: rgba(14, 26, 58, .85); color: #a9b8dd; cursor: pointer; font: inherit; font-size: 12px; transition: border-color .18s, color .18s; }
+.fl-hide:hover { border-color: #4d8dff; color: #fff; }
+.fl-snow { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.fl-snow i { position: absolute; bottom: -10px; width: 3px; height: 3px; border-radius: 50%; background: #9fc2ff; opacity: .6; box-shadow: 0 0 8px #4d8dff; animation: fl-rise linear infinite; will-change: transform; }
+.fl-snow i:nth-child(1) { left: 6%; animation-duration: 7s; animation-delay: -1s; } .fl-snow i:nth-child(2) { left: 14%; animation-duration: 9s; animation-delay: -4s; width: 3px; height: 3px; }
+.fl-snow i:nth-child(3) { left: 23%; animation-duration: 8s; animation-delay: -6s; } .fl-snow i:nth-child(4) { left: 31%; animation-duration: 10s; animation-delay: -2s; width: 3px; height: 3px; }
+.fl-snow i:nth-child(5) { left: 40%; animation-duration: 7.5s; animation-delay: -5s; } .fl-snow i:nth-child(6) { left: 48%; animation-duration: 9.5s; animation-delay: -3s; width: 5px; height: 5px; }
+.fl-snow i:nth-child(7) { left: 56%; animation-duration: 8.5s; animation-delay: -7s; } .fl-snow i:nth-child(8) { left: 63%; animation-duration: 10.5s; animation-delay: -1.5s; width: 3px; height: 3px; }
+.fl-snow i:nth-child(9) { left: 71%; animation-duration: 7s; animation-delay: -4.5s; } .fl-snow i:nth-child(10) { left: 79%; animation-duration: 9s; animation-delay: -6.5s; width: 5px; height: 5px; }
+.fl-snow i:nth-child(11) { left: 86%; animation-duration: 8s; animation-delay: -2.5s; } .fl-snow i:nth-child(12) { left: 92%; animation-duration: 10s; animation-delay: -5.5s; width: 3px; height: 3px; }
+.fl-snow i:nth-child(13) { left: 36%; animation-duration: 11s; animation-delay: -8s; } .fl-snow i:nth-child(14) { left: 67%; animation-duration: 11.5s; animation-delay: -9s; }
+@keyframes fl-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fl-spin { to { transform: rotate(360deg); } }
+@keyframes fl-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes fl-rise { from { transform: translate3d(0, 0, 0); opacity: 0; } 15% { opacity: .7; } to { transform: translate3d(14px, -110vh, 0); opacity: 0; } }
+@keyframes fl-slide { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@keyframes fl-drift { from { transform: scale(1.02) translateX(0); } to { transform: scale(1.1) translateX(-2%); } }
+@media (prefers-reduced-motion: reduce) { .fl *, .fl, .fl::before, .fl-box::after { animation: none !important; transition: none !important; } }

@@ -1,0 +1,32 @@
+const fs=require('fs'),path=require('path'),os=require('os');
+const R=require(__dirname+'/../performance-ipc.js'); const perf=require(__dirname+'/../performance.js');
+let ok=0,bad=0; const t=(n,c,x='')=>{c?ok++:bad++;console.log(c?'PASS':'FAIL',n,c?'':x)};
+const base=path.join(os.tmpdir(),'frost-perfipc-test'); fs.rmSync(base,{recursive:true,force:true}); const iroot=path.join(base,'instances');
+const handlers={}; const calls=[]; let running=false, fabricThere=true, vanillaThere=true;
+const fakeMr={ installedIds:async()=>new Set(['AANobbMI']), project:async(a)=>{calls.push(['project',a]);const m=perf.PERF_MODS.find(x=>x.id===a.id);return {project:{id:m.id,slug:m.slug},versions:[{versionNumber:'1.0',channel:'release'}]};}, plan:async(a)=>{calls.push(['plan',a]);return {id:'p',canInstall:true,items:[]};} };
+R.register({ipcMain:{handle:(c,f)=>handlers[c]=f},getInstaller:()=>({findLoaderInstall:()=>fabricThere?{id:'f'}:null,installed:()=>vanillaThere?{id:'v'}:null}),getMr:()=>fakeMr,instancesRoot:()=>iroot,isGameRunning:()=>running,logLine:()=>{},describeError:(e)=>e.message});
+const call=(c,o)=>handlers[c]({},o); const last=(n)=>calls.filter(c=>c[0]===n).pop();
+(async()=>{
+ let r=await call('perf:mods',{mc:'9.9.9'}); t('mods: seven real entries with identity-checked status, Sodium marked installed',r.ok&&r.mods.length===7&&r.mods.every(m=>m.available)&&r.mods.find(m=>m.slug==='sodium').installed===true,JSON.stringify(r.mods&&r.mods[0]));
+ t('mods: lookups are light, Fabric-only, for the chosen version',calls.filter(c=>c[0]==='project').every(c=>c[1].light===true&&c[1].loader==='fabric'&&c[1].mc==='9.9.9'));
+ t('mods: profile descriptions are sent for the page',r.profiles.lowend.name==='Low-End PC'&&r.profiles.balanced.about.length>5);
+ r=await call('perf:mods',{mc:'../x'}); t('mods: bad version refused',!r.ok);
+ const ids=perf.PERF_MODS.slice(0,2).map(m=>m.id);
+ r=await call('perf:plan',{mc:'9.9.9',ids}); t('plan: real ids go to the planner as one plan, into the Fabric instance folder',r.ok&&last('plan')[1].projectIds.join()===ids.join()&&last('plan')[1].instDir===path.join(iroot,'fabric-9.9.9')&&last('plan')[1].loader==='fabric');
+ r=await call('perf:plan',{mc:'9.9.9',ids:['AANobbMI','EVILEVIL']}); t('plan: an id that is not in the catalog is refused (the window cannot ask for arbitrary projects)',!r.ok&&/Choose at least one/.test(r.error));
+ r=await call('perf:plan',{mc:'9.9.9',ids:[]}); t('plan: empty choice refused',!r.ok);
+ fabricThere=false; r=await call('perf:plan',{mc:'9.9.9',ids}); t('plan: without Fabric installed -> clear message',!r.ok&&/Fabric is not installed/.test(r.error)); fabricThere=true;
+ // options
+ const fdir=path.join(iroot,'fabric-9.9.9'); fs.mkdirSync(fdir,{recursive:true});
+ r=await call('perf:preview',{mc:'9.9.9',loader:'fabric',profile:'lowend'}); t('preview without options.txt -> calm message, not an error',r.ok&&r.preview.hasFile===false&&/Start the game once/.test(r.preview.message));
+ fs.writeFileSync(path.join(fdir,'options.txt'),'renderDistance:12\nparticles:0\n');
+ r=await call('perf:preview',{mc:'9.9.9',loader:'fabric',profile:'lowend'}); t('preview lists the changes without touching the file',r.ok&&r.preview.changes.length===2&&fs.readFileSync(path.join(fdir,'options.txt'),'utf8')==='renderDistance:12\nparticles:0\n');
+ r=await call('perf:preview',{mc:'9.9.9',loader:'fabric',profile:'turbo'}); t('unknown profile refused',!r.ok&&/Unknown profile/.test(r.error));
+ r=await call('perf:preview',{mc:'9.9.9',loader:'forge',profile:'lowend'}); t('unknown loader refused',!r.ok);
+ running=true; r=await call('perf:apply',{mc:'9.9.9',loader:'fabric',profile:'lowend'}); t('apply is refused while Minecraft runs, file unchanged',!r.ok&&/Close Minecraft/.test(r.error)&&fs.readFileSync(path.join(fdir,'options.txt'),'utf8').includes('renderDistance:12'));
+ r=await call('perf:undo',{mc:'9.9.9',loader:'fabric'}); t('undo is refused while Minecraft runs',!r.ok&&/Close Minecraft/.test(r.error)); running=false;
+ r=await call('perf:apply',{mc:'9.9.9',loader:'fabric',profile:'lowend'}); t('apply works: values lowered, backup named',r.ok&&r.result.changed===2&&/^options\.txt\.frost-before-/.test(r.result.backup)&&fs.readFileSync(path.join(fdir,'options.txt'),'utf8').includes('renderDistance:6'));
+ r=await call('perf:undo',{mc:'9.9.9',loader:'fabric'}); t('undo restores the earlier file',r.ok&&fs.readFileSync(path.join(fdir,'options.txt'),'utf8')==='renderDistance:12\nparticles:0\n');
+ vanillaThere=false; r=await call('perf:apply',{mc:'9.9.9',loader:'vanilla',profile:'lowend'}); t('settings for a version that is not installed -> clear message',!r.ok&&/not installed/.test(r.error)); vanillaThere=true;
+ console.log(`\n${ok} passed, ${bad} failed`); fs.rmSync(base,{recursive:true,force:true}); process.exit(bad?1:0);
+})();

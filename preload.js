@@ -1,0 +1,111 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+// A failed call becomes a normal { ok: false, error } answer instead of an unhandled error that leaves the page waiting.
+const call = (channel) => async (...args) => {
+  try { return await ipcRenderer.invoke(channel, ...args); } catch (err) { return { ok: false, error: `Internal error (${channel}): ${String((err && err.message) || err).slice(0, 200)}` }; }
+};
+
+contextBridge.exposeInMainWorld('frost', {
+  log: (text) => ipcRenderer.send('app:log', String(text)),
+  appInfo: call('app:info'),
+  windowControl: (action) => ipcRenderer.send('win:control', action),
+  getVersions: call('versions:get'),
+  performance: {
+    mods: call('perf:mods'),
+    plan: call('perf:plan'),
+    preview: call('perf:preview'),
+    apply: call('perf:apply'),
+    undo: call('perf:undo'),
+  },
+  servers: {
+    list: call('servers:list'),
+    add: call('servers:add'),
+    update: call('servers:update'),
+    remove: call('servers:remove'),
+    ping: call('servers:ping'),
+  },
+  crash: {
+    list: call('crash:list'),
+    analyze: call('crash:analyze'),
+    export: call('crash:export'),
+    openLogs: call('crash:openLogs'),
+  },
+  instances: {
+    list: call('instances:list'),
+    size: call('instances:size'),
+    open: call('instances:open'),
+    backup: call('instances:backup'),
+    backups: call('instances:backups'),
+    restore: call('instances:restore'),
+    deleteBackup: call('instances:deleteBackup'),
+    delete: call('instances:delete'),
+    onProgress: (cb) => {
+      const f = (_e, d) => cb(d);
+      ipcRenderer.on('backup:progress', f);
+      return () => ipcRenderer.removeListener('backup:progress', f);
+    },
+  },
+  modrinth: {
+    search: call('mr:search'),
+    categories: call('mr:categories'),
+    project: call('mr:project'),
+    gameVersions: call('mr:gameVersions'),
+    plan: call('mr:plan'),
+    install: call('mr:install'),
+    installed: call('mr:installed'),
+    modpackInstalled: call('mr:modpackInstalled'),
+    installModpack: call('mr:modpackInstall'),
+    removeModpack: call('mr:modpackRemove'),
+    toggle: call('mr:toggle'),
+    remove: call('mr:remove'),
+    onProgress: (cb) => {
+      const f = (_e, d) => cb(d);
+      ipcRenderer.on('mr:progress', f);
+      return () => ipcRenderer.removeListener('mr:progress', f);
+    },
+  },
+  loader: {
+    info: call('loader:info'),
+  },
+  game: {
+    launch: call('game:launch'),
+    stop: call('game:stop'),
+    state: call('game:state'),
+    onStatus: (cb) => {
+      const f = (_e, d) => cb(d);
+      ipcRenderer.on('game:status', f);
+      return () => ipcRenderer.removeListener('game:status', f);
+    },
+  },
+  install: {
+    start: call('install:start'),
+    cancel: call('install:cancel'),
+    status: call('install:status'),
+    onProgress: (cb) => {
+      const f = (_e, d) => cb(d);
+      ipcRenderer.on('install:progress', f);
+      return () => ipcRenderer.removeListener('install:progress', f);
+    },
+  },
+  java: {
+    detect: call('java:detect'),
+    required: call('java:required'),
+  },
+  settings: {
+    get: call('settings:get'),
+    set: call('settings:set'),
+  },
+  profiles: {
+    list: call('profiles:list'),
+    create: call('profiles:create'),
+    rename: call('profiles:rename'),
+    select: call('profiles:select'),
+    setModel: call('profiles:setModel'),
+    remove: call('profiles:remove'),
+  },
+  skins: {
+    import: call('skins:import'),
+    remove: call('skins:remove'),
+    data: call('skins:data'),
+  },
+});

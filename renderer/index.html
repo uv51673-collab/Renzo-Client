@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: https://cdn.modrinth.com; style-src 'self'; script-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Renzo Client</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="launch-anim.css">
+  <link rel="stylesheet" href="renzo.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar" id="topbar"></header>
+    <div class="body">
+      <nav class="rail" id="nav" aria-label="Main navigation"></nav>
+      <main class="page" id="page" tabindex="-1"></main>
+    </div>
+    <footer class="footbar" aria-label="Renzo Client"><img src="../assets/renzo/wave.webp" alt="" width="1672" height="75"><span><b>Renzo Client</b> &middot; Play better. Feel cooler.</span><span id="footver"></span></footer>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+  <script src="icons.js"></script>
+  <script src="player3d.js"></script>
+  <script src="mods.js"></script>
+  <script src="instances.js"></script>
+  <script src="crash.js"></script>
+  <script src="servers.js"></script>
+  <script src="perf.js"></script>
+  <script src="launch-anim.js"></script>
+  <script src="home.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

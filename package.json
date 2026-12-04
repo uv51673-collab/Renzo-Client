@@ -1,0 +1,78 @@
+{
+  "name": "frost-client",
+  "productName": "Renzo Client",
+  "version": "0.1.0",
+  "description": "Renzo Client - a lightweight Minecraft Java Edition launcher. Made by Anmol Patel.",
+  "main": "main.js",
+  "author": {
+    "name": "Anmol Patel",
+    "email": "noreply@frostclient.local"
+  },
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "start:nosandbox": "electron . --no-sandbox",
+    "dist:linux": "electron-builder --linux deb AppImage",
+    "dist:win": "electron-builder --win nsis",
+    "test": "node tests/run-all.js"
+  },
+  "devDependencies": {
+    "electron": "28.3.3",
+    "electron-builder": "24.13.3"
+  },
+  "homepage": "https://github.com/frost-client",
+  "build": {
+    "appId": "frostclient.launcher",
+    "productName": "Renzo Client",
+    "copyright": "Made by Anmol Patel",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "*.js",
+      "renderer/**",
+      "assets/**",
+      "!assets/source/**",
+      "package.json"
+    ],
+    "linux": {
+      "target": [
+        "deb",
+        "AppImage"
+      ],
+      "category": "Game",
+      "icon": "assets/icon.png",
+      "synopsis": "Minecraft Java Edition launcher",
+      "description": "Renzo Client is a lightweight Minecraft Java Edition launcher.",
+      "artifactName": "RenzoClient.${ext}"
+    },
+    "deb": {
+      "packageName": "frost-client"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "assets/icon.png",
+      "artifactName": "RenzoClient-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "USERNAME",
+        "repo": "frost-releases",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "dependencies": {
+    "@xhayper/discord-rpc": "1.2.0",
+    "electron-updater": "6.8.11"
+  }
+}

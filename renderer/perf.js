@@ -1,0 +1,131 @@
+// Performance page: lower costly game settings (shown first, backed up, undoable) and pick speed-up mods that really exist
+// for the selected version. No FPS numbers are promised: results depend on the PC, the world and the other mods.
+'use strict';
+
+const perfUi = { profile: 'lowend', preview: null, previewKey: '', previewLoading: false, mods: null, modsKey: '', modsLoading: false, modsError: null, profiles: null, selected: new Set(), busy: false };
+const PERF_PROFILES = [['lowend', 'Low-End PC', 'Bigger savings for an old PC. Looks simpler.'], ['balanced', 'Balanced', 'A small saving, the game still looks normal.'], ['performance', 'Performance Focus', 'Lowest costs, VSync off. Looks plain, may tear.']];
+
+const perfKey = () => { const mc = store.selectedVersion; return mc ? `${mc}|${loaderFor(mc)}` : ''; };
+mr.afterInstall = () => { perfUi.mods = null; perfUi.modsKey = ''; render(); };   // refresh "installed" marks after installing mods
+
+async function perfLoadPreview() {
+  const mc = store.selectedVersion;
+  perfUi.previewKey = `${perfKey()}|${perfUi.profile}`; perfUi.previewLoading = true; perfUi.preview = null; render();
+  const r = await window.frost.performance.preview({ mc, loader: loaderFor(mc), profile: perfUi.profile });
+  perfUi.previewLoading = false;
+  perfUi.preview = r.ok ? r.preview : { error: r.error };
+  render();
+}
+
+async function perfLoadMods() {
+  const mc = store.selectedVersion;
+  perfUi.modsKey = mc; perfUi.modsLoading = true; perfUi.modsError = null; render();
+  const r = await window.frost.performance.mods({ mc });
+  perfUi.modsLoading = false;
+  if (r.ok) { perfUi.mods = r.mods; perfUi.selected = new Set([...perfUi.selected].filter((id) => r.mods.some((m) => m.id === id && m.available && !m.installed))); } else perfUi.modsError = r.error;
+  render();
+}
+
+async function perfApply() {
+  const mc = store.selectedVersion;
+  perfUi.busy = true; render();
+  const r = await window.frost.performance.apply({ mc, loader: loaderFor(mc), profile: perfUi.profile });
+  perfUi.busy = false;
+  if (!r.ok) toast(r.error); else toast(r.result.changed ? `Settings changed (${r.result.changed}). Your old file is saved as ${r.result.backup}.` : 'Nothing to change: your settings are already as cheap or cheaper.');
+  perfLoadPreview();
+}
+
+async function perfUndo() {
+  const mc = store.selectedVersion;
+  const r = await window.frost.performance.undo({ mc, loader: loaderFor(mc) });
+  toast(r.ok ? 'Your previous settings are back.' : r.error);
+  perfLoadPreview();
+}
+
+async function perfReview() {
+  const tg = mrTarget('mod');
+  if (!tg.ok) { toast(tg.text); return; }
+  const ids = [...perfUi.selected];
+  if (!ids.length) { toast('Tick at least one mod first.'); return; }
+  toast('Checking compatibility and dependencies...');
+  const r = await window.frost.performance.plan({ mc: tg.mc, ids });
+  if (!r.ok) { toast(r.error); return; }
+  mrPlanDialog('mod', r.plan, tg);
+}
+
+function perfSettingsPanel(ready) {
+  const p = perfUi.preview;
+  const cards = h('div', { class: 'perf-profiles' }, ...PERF_PROFILES.map(([id, name, about]) => h('button', { class: 'perf-profile', 'aria-pressed': String(perfUi.profile === id), onclick: () => { perfUi.profile = id; perfUi.previewKey = ''; render(); } }, h('b', {}, name), h('small', { class: 'muted' }, about))));
+  let body;
+  if (!ready) body = h('div', { class: 'note' }, 'Install this version on the Versions page first.');
+  else if (perfUi.previewLoading || !p) body = h('div', { class: 'skeleton' });
+  else if (p.error) body = h('div', { class: 'note error' }, p.error);
+  else if (!p.hasFile) body = h('div', { class: 'note' }, p.message);
+  else {
+    body = h('div', {},
+      p.changes.length
+        ? h('table', { class: 'perf-table' }, h('thead', {}, h('tr', {}, h('th', {}, 'Setting'), h('th', {}, 'Now'), h('th', {}, 'Becomes'))),
+          h('tbody', {}, ...p.changes.map((c) => h('tr', {}, h('td', {}, c.label), h('td', { class: 'muted' }, c.from), h('td', {}, h('b', {}, c.to))))))
+        : h('div', { class: 'note' }, 'Nothing to change: your settings are already as cheap or cheaper than this profile.'),
+      p.skipped.length ? h('small', { class: 'muted' }, `Left alone: ${p.skipped.map((s) => `${s.label.split(' (')[0]} (${s.reason})`).join('; ')}. `) : null,
+      p.missing.length ? h('small', { class: 'muted' }, `Not used by this game version: ${p.missing.map((m) => m.label.split(' (')[0]).join(', ')}.`) : null);
+  }
+  const busyGame = gameBusy();
+  return h('div', { class: 'panel' },
+    h('h2', {}, '1. Game settings'),
+    h('p', { class: 'muted' }, 'Renzo Client only lowers costly settings (never raises them), shows the change first, and saves your old settings file so you can undo.'),
+    cards, body,
+    busyGame ? h('div', { class: 'hint bad' }, 'Close Minecraft first: it rewrites its settings when it closes.') : null,
+    h('div', { class: 'actions' },
+      h('button', { class: 'btn primary', disabled: !ready || busyGame || perfUi.busy || !p || !p.changes || !p.changes.length, onclick: perfApply }, 'Apply these changes'),
+      h('button', { class: 'btn', disabled: !ready || busyGame || perfUi.busy, onclick: perfUndo }, 'Undo last change')),
+    h('small', { class: 'muted' }, 'Custom: change the settings yourself in Minecraft (Options, Video Settings). Renzo Client will not touch them unless you apply a profile.'));
+}
+
+function perfModsPanel() {
+  const tg = mrTarget('mod');
+  const rows = perfUi.mods;
+  let body;
+  if (!tg.ok) body = h('div', { class: 'note' }, tg.text, h('div', {}, h('a', { class: 'btn', href: '#versions' }, 'Open Versions')));
+  else if (perfUi.modsError) body = h('div', { class: 'note error' }, `Could not check Modrinth: ${perfUi.modsError}`, h('div', {}, h('button', { class: 'btn', onclick: perfLoadMods }, 'Try again')));
+  else if (!rows) body = h('div', {}, ...Array.from({ length: 4 }, () => h('div', { class: 'skeleton' })));
+  else {
+    body = h('div', { class: 'mr-list' }, ...rows.map((m) => {
+      const box = h('input', { type: 'checkbox', checked: perfUi.selected.has(m.id), disabled: !m.available || m.installed, 'aria-label': `Select ${m.name}`,
+        onchange: (e) => { if (e.target.checked) perfUi.selected.add(m.id); else perfUi.selected.delete(m.id); render(); } });
+      return h('label', { class: `mr-row${m.available ? '' : ' off'}` },
+        h('span', { class: 'perf-pick' }, box, h('span', {}, h('b', {}, m.name), h('div', { class: 'muted' }, m.what))),
+        m.installed ? h('span', { class: 'tag ok' }, 'Installed')
+          : m.available ? h('span', { class: `tag ${m.channel === 'release' ? 'ok' : 'warn'}` }, `${m.version}${m.channel === 'release' ? '' : ` (${m.channel})`}`)
+            : h('span', { class: 'tag warn', title: m.reason }, m.reason.length > 46 ? `${m.reason.slice(0, 44)}...` : m.reason));
+    }));
+  }
+  const sugg = () => { const ids = (rows || []).filter((m) => m.available && !m.installed && m.suggest.includes(perfUi.profile)).map((m) => m.id); perfUi.selected = new Set(ids); render(); };
+  return h('div', { class: 'panel' },
+    h('h2', {}, '2. Speed-up mods'),
+    h('p', { class: 'muted' }, `Each one is checked live on Modrinth for Minecraft ${store.selectedVersion || '?'} with Fabric. You choose what to install; nothing is added automatically.`),
+    body,
+    h('div', { class: 'actions' },
+      h('button', { class: 'btn', disabled: !rows || !tg.ok, onclick: sugg }, `Tick the usual picks for ${(PERF_PROFILES.find((x) => x[0] === perfUi.profile) || [0, ''])[1]}`),
+      h('button', { class: 'btn primary', disabled: !tg.ok || !perfUi.selected.size, onclick: perfReview }, `Review and install (${perfUi.selected.size})`)),
+    h('small', { class: 'muted' }, 'Mods can still conflict with each other or with other mods. The review step shows dependencies and any conflict Modrinth knows about.'));
+}
+
+function performancePage() {
+  const mc = store.selectedVersion;
+  const head = [h('h1', {}, 'Performance'), h('p', { class: 'sub' }, 'Make Minecraft run smoother on this PC. Renzo Client cannot promise a number of frames per second: it depends on your PC, the world and your mods.')];
+  if (!mc) return h('div', {}, ...head, h('div', { class: 'note' }, 'Choose a Minecraft version on the Versions page first.', h('div', {}, h('a', { class: 'btn', href: '#versions' }, 'Open Versions'))));
+  const ready = state.installed[ik(mc)] === true;
+  if (ready && perfUi.previewKey !== `${perfKey()}|${perfUi.profile}` && !perfUi.previewLoading) setTimeout(perfLoadPreview, 0);
+  if (perfUi.modsKey !== mc && !perfUi.modsLoading) setTimeout(perfLoadMods, 0);
+  return h('div', {}, ...head,
+    h('div', { class: 'mr-target' }, `For: Minecraft ${mc} · ${loaderLabel(mc)}`),
+    h('div', { class: 'settings-grid' }, perfSettingsPanel(ready), perfModsPanel()),
+    h('div', { class: 'panel' }, h('h2', {}, '3. Things only you can do'),
+      h('ul', { class: 'plan-list' },
+        h('li', {}, 'Close other programs, especially web browsers with many tabs. This PC has little memory.'),
+        h('li', {}, 'Use the memory slider in Settings (more is not always better on a small PC).'),
+        h('li', {}, 'Use a 64-bit Java (Settings shows if yours is 32-bit).'),
+        h('li', {}, 'Restart the PC if it has been on for days, and keep the graphics driver up to date.')),
+      h('small', { class: 'muted' }, 'Renzo Client never changes your system settings, services or Java flags.')));
+}

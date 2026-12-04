@@ -1,0 +1,320 @@
+// Frost Client - Electron main process.
+// Launcher logic (network, files, Minecraft) lives here and in later modules, never in the renderer.
+const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const os = require('os');
+const profiles = require('./profiles');
+const java = require('./java');
+const settings = require('./settings');
+const { createInstaller, Cancelled } = require('./install');
+const launch = require('./launch');
+const { createModrinth } = require('./modrinth');
+const modrinthIpc = require('./modrinth-ipc');
+const instances = require('./instances-ipc');
+const crash = require('./crash');
+const serversIpc = require('./servers-ipc');
+const perfIpc = require('./performance-ipc');
+const { createFabric } = require('./fabric');
+const rpc = require('./rpc');
+
+// Keep all launcher data in one clear place (no admin rights needed).
+function dataDir() {
+  if (process.platform === 'win32') return path.join(process.env.LOCALAPPDATA || app.getPath('appData'), 'FrostClient');
+  return path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share'), 'FrostClient');
+}
+app.setPath('userData', dataDir());
+
+const MANIFEST_URL = 'https://launchermeta.mojang.com/mc/game/version_manifest_v2.json';
+const CACHE_MS = 10 * 60 * 1000;
+const TIMEOUT_MS = 15000;
+let manifestCache = null;
+const versionUrls = new Map(); // id -> { url, sha1 } of Mojang's version file (kept in the main process)
+
+const gotLock = app.requestSingleInstanceLock();      // two launchers writing the same files would corrupt them
+if (!gotLock) app.quit();
+app.on('second-instance', () => {
+  const w = BrowserWindow.getAllWindows()[0];
+  if (w) { if (w.isMinimized()) w.restore(); w.focus(); }
+});
+
+let closing = false;
+function createWindow() {
+  const win = new BrowserWindow({
+    width: 1180,
+    height: 720,
+    minWidth: 900,
+    minHeight: 560,
+    backgroundColor: '#0b1118',
+    title: 'Frost Client',
+    frame: false,
+    icon: path.join(__dirname, 'assets', 'icon.png'),
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  win.on('close', (e) => {                              // do not close in the middle of a download, backup or game
+    if (closing) return;
+    const what = job ? 'work' : runner.running ? 'game' : null;
+    if (!what) return;
+    e.preventDefault();
+    dialog.showMessageBox(win, {
+      type: 'warning', buttons: ['Keep open', 'Close anyway'], defaultId: 0, cancelId: 0, title: 'Frost Client',
+      message: what === 'game' ? 'Minecraft is still running.' : 'A download, backup or restore is still running.',
+      detail: what === 'game' ? 'Closing Frost Client may close the game too, and unsaved progress could be lost.' : 'It will be stopped and half-finished files are cleaned up.',
+    }).then((r) => { if (r.response === 1) { closing = true; if (job) job.ctrl.abort(); setTimeout(() => win.close(), job ? 900 : 0); } });
+  });
+  // The launcher never opens arbitrary pages or windows.
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (e) => e.preventDefault());
+}
+
+async function fetchManifest(force) {
+  const now = Date.now();
+  if (!force && manifestCache && now - manifestCache.fetchedAt < CACHE_MS) {
+    return { ok: true, ...manifestCache, fromCache: true };
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(MANIFEST_URL, {
+      signal: ctrl.signal,
+      headers: { 'User-Agent': `FrostClient/${app.getVersion()}` },
+    });
+    if (!res.ok) throw new Error(`Mojang metadata server answered HTTP ${res.status}.`);
+    const data = await res.json();
+    if (!data || !Array.isArray(data.versions)) throw new Error('Unexpected metadata format.');
+    versionUrls.clear();
+    for (const v of data.versions) if (java.isAllowedMojangUrl(v.url) && /^[0-9a-f]{40}$/.test(String(v.sha1))) versionUrls.set(v.id, { url: v.url, sha1: v.sha1 });
+    manifestCache = {
+      fetchedAt: now,
+      latest: data.latest,
+      versions: data.versions.map((v) => ({ id: v.id, type: v.type, releaseTime: v.releaseTime })),
+    };
+    return { ok: true, ...manifestCache, fromCache: false };
+  } catch (err) {
+    const error = err.name === 'AbortError' ? 'The request timed out.' : String(err.message || err);
+    return { ok: false, error };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+ipcMain.handle('app:info', () => ({
+  name: 'Frost Client',
+  version: app.getVersion(),
+  platform: process.platform,
+  arch: process.arch,
+  electron: process.versions.electron,
+  totalMemMB: Math.round(os.totalmem() / 1048576),
+  dataDir: app.getPath('userData'),
+}));
+
+// Custom title bar controls (the window has no native frame).
+ipcMain.on('win:control', (e, action) => {
+  const win = BrowserWindow.fromWebContents(e.sender);
+  if (!win) return;
+  if (action === 'minimize') win.minimize();
+  else if (action === 'maximize') (win.isMaximized() ? win.unmaximize() : win.maximize());
+  else if (action === 'close') win.close();
+});
+
+ipcMain.handle('versions:get', (_e, force) => fetchManifest(Boolean(force)));
+
+const reportScan = () => {
+  const bad = java.scanReport().errors;
+  if (bad.length) logLine(`java scan: could not run ${bad.map((b) => `${b.path} (${b.error})`).join('; ')}`);
+};
+ipcMain.handle('java:detect', async (_e, force) => {
+  try { const runtimes = await java.detect(Boolean(force)); reportScan(); return { ok: true, runtimes, problems: java.scanReport().errors }; } catch (err) { console.error('java detect:', err.message); return { ok: false, error: 'Could not scan for Java.' }; }
+});
+ipcMain.handle('java:required', async (_e, id) => {
+  if (typeof id !== 'string' || id.length > 64) return { ok: false, error: 'Invalid version.' };
+  try {
+    if (!versionUrls.has(id)) { const m = await fetchManifest(false); if (!m.ok) return { ok: false, error: m.error }; }
+    const entry = versionUrls.get(id);
+    const url = entry && entry.url;
+    if (!url) return { ok: false, error: `Minecraft ${id} was not found in Mojang's list.` };
+    return { ok: true, id, ...(await java.fetchRequired(id, url, `FrostClient/${app.getVersion()}`)) };
+  } catch (err) {
+    return { ok: false, error: err.name === 'AbortError' ? 'The request timed out.' : String(err.message || err) };
+  }
+});
+
+// ---- small log file (no secrets are ever written to it) ----
+function logLine(text) {
+  try {
+    const dir = path.join(app.getPath('userData'), 'logs');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.appendFileSync(path.join(dir, 'frost.log'), `${new Date().toISOString()} ${text}\n`);
+  } catch { /* logging must never break the app */ }
+}
+// fetch() hides the real reason inside err.cause, so dig it out.
+function describeError(err) {
+  if (!err) return 'Unknown error';
+  const cause = err.cause && (err.cause.code || err.cause.message);
+  return `${err.message || String(err)}${cause ? ` (${cause})` : ''}`;
+}
+
+// ---- Minecraft install (one job at a time) ----
+let installer = null;
+const getInstaller = () => installer || (installer = createInstaller({ root: path.join(app.getPath('userData'), 'minecraft'), userAgent: `FrostClient/${app.getVersion()}` }));
+let job = null;
+let fabric = null;
+const getFabric = () => fabric || (fabric = createFabric({ installer: getInstaller() }));
+const LOADERS = new Set(['vanilla', 'fabric']);
+
+ipcMain.handle('loader:info', async (_e, id) => {
+  if (typeof id !== 'string' || id.length > 64) return { ok: false, error: 'Invalid version.' };
+  try { return await getFabric().info(id); } catch (err) { return { ok: false, error: describeError(err) }; }
+});
+
+ipcMain.handle('install:status', (_e, id, loader = 'vanilla') => {
+  try {
+    if (!LOADERS.has(loader)) return { ok: false, error: 'Unknown loader.' };
+    if (loader === 'fabric') {
+      const m = getInstaller().findLoaderInstall(id, 'fabric');
+      return { ok: true, installed: Boolean(m), loaderVersion: m ? m.loader.version : null, running: job ? job.id : null };
+    }
+    return { ok: true, installed: Boolean(getInstaller().installed(id)), running: job ? job.id : null };
+  } catch { return { ok: false, error: 'Invalid version.' }; }
+});
+
+ipcMain.handle('install:start', async (e, id, loader = 'vanilla') => {
+  if (!LOADERS.has(loader)) return { ok: false, error: 'Unknown loader.' };
+  if (job) return { ok: false, error: `Minecraft ${job.id} is already being installed.` };
+  if (typeof id !== 'string' || id.length > 64) return { ok: false, error: 'Invalid version.' };
+  job = { id, ctrl: new AbortController() };
+  try {
+    if (!versionUrls.has(id)) { const m = await fetchManifest(false); if (!m.ok) return { ok: false, error: `Could not reach Mojang: ${m.error}` }; }
+    const entry = versionUrls.get(id);
+    if (!entry) return { ok: false, error: `Minecraft ${id} was not found in Mojang's list.` };
+    const opts = { signal: job.ctrl.signal, onProgress: (p) => { if (!e.sender.isDestroyed()) e.sender.send('install:progress', p); } };
+    const inst = getInstaller();
+    let marker = null;
+    if (loader === 'vanilla' || !inst.installed(id)) marker = await inst.install(id, entry, opts);   // Fabric sits on top of vanilla
+    if (loader === 'fabric') { const f = await getFabric().install(id, opts); return { ok: true, files: marker ? marker.files : 0, loaderVersion: f.loaderVersion }; }
+    return { ok: true, files: marker.files };
+  } catch (err) {
+    if (err instanceof Cancelled) return { ok: false, cancelled: true };
+    const detail = describeError(err);
+    logLine(`install ${id} failed: ${detail}${err && err.stack ? `\n${err.stack}` : ''}`);
+    console.error('install error:', detail);
+    return { ok: false, error: detail.length > 300 ? `${detail.slice(0, 300)}...` : detail };
+  } finally { job = null; }
+});
+
+ipcMain.handle('install:cancel', () => { if (job) job.ctrl.abort(); return { ok: true }; });
+
+// ---- Modrinth: browse, install, manage mods and resource packs ----
+let modrinth = null;
+const getMr = () => modrinth || (modrinth = createModrinth({ installer: getInstaller(), root: getInstaller().root }));
+modrinthIpc.register({
+  ipcMain, dialog, BrowserWindow, getInstaller, getMr, logLine, describeError, Cancelled,
+  instancesRoot: () => path.join(app.getPath('userData'), 'instances'),
+  getJob: () => job, setJob: (j) => { job = j; },
+});
+
+// ---- Launch Minecraft (offline profile; one game at a time) ----
+const runner = new launch.GameRunner();
+let lastStatus = null;
+ipcMain.handle('game:state', () => lastStatus);
+ipcMain.handle('game:stop', () => ({ ok: runner.stop() }));
+ipcMain.handle('game:launch', async (e, id, profileId, loader = 'vanilla') => {
+  try {
+    if (!LOADERS.has(loader)) return { ok: false, error: 'Unknown loader.' };
+    if (runner.running) return { ok: false, error: 'Minecraft is already running.' };
+    const inst = getInstaller();
+    let marker = null;
+    try { marker = loader === 'fabric' ? inst.findLoaderInstall(id, 'fabric') : inst.installed(id); } catch { return { ok: false, error: 'Invalid version.' }; }
+    if (!marker) return { ok: false, error: loader === 'fabric' ? `Fabric is not installed for Minecraft ${id} yet.` : `Minecraft ${id} is not installed yet.` };
+    const profile = profiles.getProfile(profileId);
+    if (!profile) return { ok: false, error: 'Create a local profile first.' };
+    const cfg = settings.read();
+    let runtimes = await java.detect(false);
+    let pick = launch.chooseJava(runtimes, cfg.javaPath, marker.javaMajor);
+    if (!pick.ok) {                                   // the list may be stale or incomplete: look again before giving up
+      runtimes = await java.detect(true);
+      pick = launch.chooseJava(runtimes, cfg.javaPath, marker.javaMajor);
+    }
+    if (!pick.ok) {
+      reportScan();
+      const found = runtimes.length ? runtimes.map((r) => `Java ${r.major} (${r.path})`).join(', ') : 'none';
+      const bad = java.scanReport().errors.map((b) => `${b.path} (${b.error})`);
+      return { ok: false, error: `${pick.error} Found on this PC: ${found}.${bad.length ? ` Could not run: ${bad.join(', ')}.` : ''}` };
+    }
+    const root = inst.root;
+    const missing = marker.classpath.map((rel) => path.join(root, rel)).filter((f) => !fs.existsSync(f));
+    if (missing.length) return { ok: false, error: 'Some game files are missing. Install this version again.' };
+    const vfile = marker.loader ? path.join(root, 'versions', marker.id, `${marker.id}.merged.json`) : path.join(root, 'versions', id, `${id}.json`);
+    const vjson = JSON.parse(fs.readFileSync(vfile, 'utf8'));
+    const safe = id.replace(/[^A-Za-z0-9._-]/g, '_');
+    const gameDir = path.join(app.getPath('userData'), 'instances', `${loader}-${safe}`);
+    await instances.touch(gameDir, { mc: id, loader });   // remembers which version/loader this folder is for
+    const cmd = launch.buildCommand({ root, vjson, marker, gameDir, playerName: profile.name, memoryMB: cfg.memoryMB, javaPath: pick.runtime.path, launcherVersion: app.getVersion() });
+    const send = (st) => {
+      lastStatus = st;
+      if (st.state === 'starting' || st.state === 'running') rpc.game(id, loader); else if (st.state === 'exited' || st.state === 'crashed' || st.state === 'failed') rpc.idle();
+      if (st.state === 'crashed' || st.state === 'failed') logLine(`game ${id} ${st.state}: ${st.message || ''}`);
+      if (!e.sender.isDestroyed()) e.sender.send('game:status', st);
+    };
+    return runner.start({ command: cmd.command, args: cmd.args, cwd: gameDir, logFile: path.join(app.getPath('userData'), 'logs', `game-${loader}-${safe}.log`), id, onStatus: send });
+  } catch (err) {
+    logLine(`launch ${id} failed: ${describeError(err)}`);
+    return { ok: false, error: describeError(err) };
+  }
+});
+
+instances.register({
+  ipcMain, dialog, BrowserWindow, shell, getInstaller, logLine, describeError,
+  instancesRoot: () => path.join(app.getPath('userData'), 'instances'),
+  backupsRoot: () => path.join(app.getPath('userData'), 'backups'),
+  getJob: () => job, setJob: (j) => { job = j; }, isGameRunning: () => runner.running,
+});
+
+perfIpc.register({
+  ipcMain, getInstaller, getMr, logLine, describeError,
+  instancesRoot: () => path.join(app.getPath('userData'), 'instances'),
+  isGameRunning: () => runner.running,
+});
+
+// ---- Servers: saved list; status is only checked when the user asks ----
+serversIpc.register({ ipcMain, dialog, BrowserWindow, logLine, describeError, file: () => path.join(app.getPath('userData'), 'servers.json') });
+
+// ---- Crash Analyzer (reads logs only; nothing is uploaded) ----
+const crashDirs = () => ({ instancesRoot: path.join(app.getPath('userData'), 'instances'), logsRoot: path.join(app.getPath('userData'), 'logs') });
+const crashCall = async (fn) => { try { return { ok: true, ...(await fn()) }; } catch (err) { logLine(`crash analyzer: ${describeError(err)}`); return { ok: false, error: describeError(err) }; } };
+ipcMain.handle('crash:list', () => crashCall(async () => ({ items: await crash.list(crashDirs()) })));
+ipcMain.handle('crash:analyze', (_e, id) => crashCall(async () => {
+  const report = await crash.analyzeFile(id, crashDirs());
+  return { report, summary: crash.summary({ report, app: { version: app.getVersion() }, system: `${process.platform} ${process.arch}` }) };
+}));
+ipcMain.handle('crash:export', (_e, id) => crashCall(async () => {
+  const report = await crash.analyzeFile(id, crashDirs());
+  const dir = path.join(app.getPath('userData'), 'diagnostics');
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, `diagnostic-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.txt`);
+  fs.writeFileSync(file, crash.summary({ report, app: { version: app.getVersion() }, system: `${process.platform} ${process.arch}` }));
+  return { file };
+}));
+ipcMain.handle('crash:openLogs', () => crashCall(async () => {
+  const dir = crashDirs().logsRoot; fs.mkdirSync(dir, { recursive: true });
+  const err = await shell.openPath(dir); if (err) throw new Error(`Could not open the folder: ${err}`);
+  return {};
+}));
+
+profiles.register(ipcMain);
+settings.register(ipcMain);
+
+process.on('uncaughtException', (err) => { logLine(`uncaught error: ${(err && err.stack) || err}`); });
+process.on('unhandledRejection', (err) => { logLine(`unhandled rejection: ${(err && err.stack) || err}`); });
+ipcMain.on('app:log', (_e, text) => logLine(`window: ${String(text).slice(0, 500)}`));
+
+if (gotLock) app.whenReady().then(() => { createWindow(); rpc.start(); });
+app.on('before-quit', () => rpc.stop());
+app.on('window-all-closed', () => app.quit());
