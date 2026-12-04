@@ -1,4 +1,4 @@
-# Frost Client: handoff notes (read this first in a new chat)
+# Renzo Client: handoff notes (read this first in a new chat)
 
 Made by Anmol Patel. A lightweight Minecraft Java Edition launcher for Ubuntu 20.04 (target PC: Intel i3-550, ~4 GB RAM) and Windows.
 Stack: Electron 28, plain JavaScript (no UI framework), no build step. Run `npm start`; tests: `npm test` (see tests/README.md).
@@ -49,7 +49,7 @@ Chat habit that worked: small steps, a test run after each, then a zip; user rep
 - Plan: install the mod "CustomSkinLoader" (Modrinth slug `customskinloader`, Fabric) through the EXISTING modrinth.js plan/install flow
   (ask the user first, real file name, SHA-512 check, tracked in frost-installed.json). Never download it silently at every launch.
 - Local skins go in `<instance>/CustomSkinLoader/LocalSkin/skins/<USERNAME>.png` (capes: `.../capes/<USERNAME>.png`), where USERNAME is the
-  profile name Frost Client passes as --username. With the default config nothing else is needed: do NOT overwrite the mod's config file.
+  profile name Renzo Client passes as --username. With the default config nothing else is needed: do NOT overwrite the mod's config file.
   (The mod's own config file is `CustomSkinLoader/CustomSkinLoader.json`, loadlist entry like {"name":"LocalSkin","type":"Legacy","root":"LocalSkin/"}.)
 - Test in game with `/csl reload`. Verify on a real Fabric game before saying it works; the exact folder (instance root vs config/) must be confirmed by running it.
 - A third-party "frost-client-skin-and-deb-update" zip was reviewed and NOT used: it assumes a function and fields this project does not have,

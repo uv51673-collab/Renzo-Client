@@ -1,4 +1,4 @@
-# Frost Client
+# Renzo Client
 
 Start with HANDOFF.md (what exists, what is next, rules). Tests: `npm test`.
 
@@ -11,7 +11,7 @@ Made by Anmol Patel.
 If Electron fails with a sandbox error on Ubuntu: `npm run start:nosandbox`
 
 ## What works now
-- Frost theme, custom title bar, 10-item navigation
+- Renzo theme, custom title bar, 10-item navigation
 - Versions page: real version list from Mojang (search, filters, select, refresh)
 - Local profiles: create, rename, delete (asks first), select; saved between launches
 - Skins: import a 64x64 or 64x32 PNG, 3D preview you can drag to rotate, Classic/Slim arms
@@ -20,7 +20,7 @@ If Electron fails with a sandbox error on Ubuntu: `npm run start:nosandbox`
 - Memory slider (safe limits for your RAM, about 40% recommended, 75% maximum)
 - Install Minecraft: downloads the game, libraries and sounds/textures from Mojang, checks every file's SHA-1, shows real progress, can be cancelled; installed files live in FrostClient/minecraft/
 - Launch Minecraft (offline profile): picks a matching Java, builds the launch command safely (no shell), shows starting / running / closed / crashed with the last log lines, Stop button
-- Discord Rich Presence: shows launcher readiness or the actual Minecraft version after the game process is confirmed running, with elapsed playtime; returns to the launcher when it exits. Discord is optional and reconnects when available. Name the Discord application "Frost Client" and upload a Rich Presence image with the key `frost_logo`.
+- Discord Rich Presence: shows launcher readiness or the actual Minecraft version after the game process is confirmed running, with elapsed playtime; returns to the launcher when it exits. Discord is optional and reconnects when available. Name the Discord application "Renzo Client" and upload a Rich Presence image with the key `frost_logo`.
 - Fabric loader: choose Vanilla or Fabric per Minecraft version (Fabric only shown if it supports that version); installs Fabric's libraries with checksum verification; Fabric games run in their own folder (instances/fabric-<version>)
 - Modrinth (official API, no account): Mods, Resource Packs and Shader Packs tabs with search, category filter, four real rankings (Most Downloaded, Most Followed, Recently Updated, Newest), Load more, details with compatible releases, dependency plan before install, checksum-verified install into the right instance folder, Installed list with Enable/Disable (mods) and Remove
 - Modpacks: browse/search Modrinth, filter Minecraft versions and Fabric/Forge/NeoForge/Quilt, inspect releases, install verified `.mrpack` files and overrides into isolated per-release folders, view/remove installed packs, and launch Vanilla/Fabric packs. Forge, NeoForge and Quilt runtimes are not yet supported for installation or launch.
@@ -31,7 +31,7 @@ If Electron fails with a sandbox error on Ubuntu: `npm run start:nosandbox`
 - Server Manager: save servers (name + address, favorites), check status on request only (online or not, players, latency, version, MOTD as plain text; SRV records followed; short timeouts, size cap). Offline profiles still cannot join servers that check accounts.
 - Performance page: Low-End / Balanced / Performance Focus profiles lower costly options.txt settings (render and simulation distance, graphics, particles, entity distance, biome blend, mipmaps; VSync only in Performance Focus). Shown first, only ever cheaper, old file kept and undoable. Plus Sodium, Lithium, FerriteCore, Entity Culling, ImmediatelyFast, ModernFix, Dynamic FPS checked live on Modrinth for your version (project ids pinned); you tick what to install and review the plan. No FPS numbers are promised.
 - Aurora theme: deep indigo surfaces, vivid cyan + violet accents, larger type (15 px base), roomier spacing, pill-shaped Launch button (all in renderer/styles.css, the last block). Static gradients only, no blur or heavy animation.
-- Bug-fix pass: the .deb file list now includes every source file (it listed only some, so a built .deb would have crashed on start); disk-full / no-permission while downloading, backing up or restoring is reported instead of crashing or hanging; only one Frost Client can run at once; closing during a download/backup or while Minecraft runs asks first; unexpected errors are written to the log and shown calmly; failed calls from the window no longer leave the page waiting.
+- Bug-fix pass: the .deb file list now includes every source file (it listed only some, so a built .deb would have crashed on start); disk-full / no-permission while downloading, backing up or restoring is reported instead of crashing or hanging; only one Renzo Client can run at once; closing during a download/backup or while Minecraft runs asks first; unexpected errors are written to the log and shown calmly; failed calls from the window no longer leave the page waiting.
 - A sample skin to try: assets/samples/frost_test_skin.png (original artwork)
 
 ## Where data is stored
@@ -42,7 +42,7 @@ If Electron fails with a sandbox error on Ubuntu: `npm run start:nosandbox`
 ## Not built yet
 Downloading Java for you, Forge/NeoForge/Quilt runtime installation and launch, mod update checks, showing skins inside the game, capes,
 crash analyzer, packaging. Those pages say so honestly.
-Skins show only inside Frost Client. Showing them in the game needs a skin mod (planned).
+Skins show only inside Renzo Client. Showing them in the game needs a skin mod (planned).
 
 ## Tests that were run while building
 - Profile and skin storage logic: 25 checks passed against a mocked Electron.

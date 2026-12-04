@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "frostnametag",
+  "version": "${version}",
+  "name": "Renzo Menu",
+  "description": "Renzo Client: Right Shift menu, FPS/CPS/ping/coords/armor/keystrokes HUD, waypoints, nametag logo. Client-side only.",
+  "authors": [
+    "Anmol Patel"
+  ],
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "mixins": [
+    "frostnametag.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.17.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "entrypoints": {
+    "client": [
+      "frostclient.nametag.client.FrostMenuMod"
+    ]
+  }
+}
