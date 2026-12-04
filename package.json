@@ -65,8 +65,8 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "USERNAME",
-        "repo": "frost-releases",
+        "owner": "uv51673-collab",
+        "repo": "renzo-client_",
         "releaseType": "release"
       }
     ]
