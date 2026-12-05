@@ -30,6 +30,7 @@ contextBridge.exposeInMainWorld('frost', {
     export: call('crash:export'),
     openLogs: call('crash:openLogs'),
   },
+  playtime: { get: call('playtime:get') },
   instances: {
     list: call('instances:list'),
     size: call('instances:size'),

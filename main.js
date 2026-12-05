@@ -20,6 +20,8 @@ const serversIpc = require('./servers-ipc');
 const perfIpc = require('./performance-ipc');
 const { createFabric } = require('./fabric');
 const { createPresence } = require('./rpc');
+const playtimeStore = require('./playtime');
+const javaAuto = require('./javaauto');
 
 // Keep all launcher data in one clear place (no admin rights needed).
 function dataDir() {
@@ -169,6 +171,9 @@ function describeError(err) {
   return `${err.message || String(err)}${cause ? ` (${cause})` : ''}`;
 }
 
+const playtime = playtimeStore.create({ file: path.join(app.getPath('userData'), 'playtime.json') });
+ipcMain.handle('playtime:get', () => ({ ok: true, ...playtime.summary() }));
+
 const rpc = createPresence({
   onLog: (message) => {
     console.info(`[Discord RPC] ${message}`);
@@ -266,11 +271,22 @@ ipcMain.handle('game:launch', async (e, id, profileId, loader = 'vanilla', modpa
       runtimes = await java.detect(true);
       pick = launch.chooseJava(runtimes, cfg.javaPath, marker.javaMajor);
     }
+    let autoJavaErr = '';
+    if (!pick.ok) {                                   // no suitable Java on this PC: get the right one once (checked download, kept for next time)
+      const need = marker.javaMajor;
+      const tell = (message) => { if (!e.sender.isDestroyed()) e.sender.send('game:status', { state: 'preparing', message }); };
+      tell(`Getting Java ${need} ready (first time only)`);
+      let lastPct = -1;
+      const got = await javaAuto.ensure({ major: need, dir: path.join(app.getPath('userData'), 'java'), userAgent: `RenzoClient/${app.getVersion()}`,
+        onProgress: (p) => { const pct = Math.floor(p * 100); if (pct !== lastPct) { lastPct = pct; tell(`Downloading Java ${need}: ${pct}%`); } } });
+      if (got.ok) { logLine(`java ${got.major} ready at ${got.path}`); runtimes = await java.detect(true); pick = launch.chooseJava(runtimes, null, need); }
+      else { autoJavaErr = got.error; logLine(`auto java: ${got.error}`); }
+    }
     if (!pick.ok) {
       reportScan();
       const found = runtimes.length ? runtimes.map((r) => `Java ${r.major} (${r.path})`).join(', ') : 'none';
       const bad = java.scanReport().errors.map((b) => `${b.path} (${b.error})`);
-      return { ok: false, error: `${pick.error} Found on this PC: ${found}.${bad.length ? ` Could not run: ${bad.join(', ')}.` : ''}` };
+      return { ok: false, error: `${pick.error} Found on this PC: ${found}.${autoJavaErr ? ` ${autoJavaErr}` : ''}${bad.length ? ` Could not run: ${bad.join(', ')}.` : ''}` };
     }
     const root = inst.root;
     const missing = marker.classpath.map((rel) => path.join(root, rel)).filter((f) => !fs.existsSync(f));
@@ -294,8 +310,8 @@ ipcMain.handle('game:launch', async (e, id, profileId, loader = 'vanilla', modpa
       if (st.state === 'starting') {
         gameStartedAt = Date.now();
         rpc.game(id, gameStartedAt);
-      } else if (st.state === 'running') rpc.game(id, gameStartedAt || Date.now());
-      else if (st.state === 'exited' || st.state === 'crashed' || st.state === 'failed') { rpc.idle(); gameStartedAt = null; }
+      } else if (st.state === 'running') { rpc.game(id, gameStartedAt || Date.now()); playtime.start(path.basename(gameDir)); }
+      else if (st.state === 'exited' || st.state === 'crashed' || st.state === 'failed') { rpc.idle(); gameStartedAt = null; playtime.stop(); }
       if (st.state === 'crashed' || st.state === 'failed') logLine(`game ${id} ${st.state}: ${st.message || ''}`);
       if (!e.sender.isDestroyed()) e.sender.send('game:status', st);
     };
@@ -364,6 +380,7 @@ if (gotLock) app.whenReady().then(() => {
 });
 let rpcShutdownStarted = false;
 app.on('before-quit', (e) => {
+  playtime.stop();
   if (rpcShutdownStarted) return;
   e.preventDefault();
   rpcShutdownStarted = true;

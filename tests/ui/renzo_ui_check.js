@@ -18,6 +18,7 @@ const mock = () => {
     loader: { info: () => ok({ available: true }) },
     servers: { list: () => ok({ servers: [{ id: 's1', name: 'My server', host: 'play.example.net', port: 25565, explicitPort: false, favorite: true }] }), ping: () => ok({ status: { online: true, players: { online: 3, max: 20 }, latencyMs: 42 } }), add: ok, update: ok, remove: ok },
     modrinth: { search: () => ok({ hits: [] }), onProgress: noop }, instances: { list: () => ok({ items: [{ key: 'fabric-1.21.11', mc: '1.21.11', loader: 'fabric', installed: true, hasFolder: true, lastPlayed: new Date(Date.now() - 3 * 3600e3).toISOString(), counts: { worlds: 2, mods: 14, resourcepacks: 1, shaders: 0 } }, { key: 'vanilla-1.20.4', mc: '1.20.4', loader: 'vanilla', installed: true, hasFolder: true, lastPlayed: null, counts: { worlds: 1, mods: 0, resourcepacks: 0, shaders: 2 } }] }), onProgress: noop },
+    playtime: { get: () => ok({ totalSec: 45900, weekSec: 12600, sessions: 9, longestSec: 7800, playingNow: false, days: [0, 3600, 0, 5400, 1800, 0, 1800].map((s, i) => ({ date: `2026-11-${String(29 + i > 30 ? 29 + i - 30 : 29 + i).padStart(2, '0')}`, sec: s })) }) },
     crash: { list: () => ok({ items: [] }) }, performance: { mods: () => ok({ mods: [] }) },
   };
   // Anything the mock does not define answers with an empty-but-valid reply, so pages that are not under test still render.
@@ -51,6 +52,7 @@ const mock = () => {
     t(`${w}x${h}: icons rendered`, await p.$$eval('#nav svg', (s) => s.every((x) => x.children.length >= 1)));
     t(`${w}x${h}: Continue playing shows real instances`, (await p.$$eval('.r-tile', (a) => a.length)) === 2 && /Played 3 h ago/.test(await p.$eval('.r-cont', (e) => e.textContent)) && /Never played/.test(await p.$eval('.r-cont', (e) => e.textContent)));
     t(`${w}x${h}: library totals are sums`, (await p.$$eval('.r-stat b', (a) => a.map((x) => x.textContent).join(','))) === '3,14,1,2');
+    t(`${w}x${h}: Playtime shows real totals`, /12 h 45 min/.test(await p.$eval('.r-play', (e) => e.textContent)) && (await p.$$eval('.r-bars span', (a) => a.length)) === 7 && /3 h 30 min/.test(await p.$eval('.r-play', (e) => e.textContent)));
     const distort = await p.$$eval('.r-thumb', (is) => is.map((i) => i.naturalWidth / i.naturalHeight));
     t(`${w}x${h}: thumbnails keep aspect (object-fit)`, (await p.$$eval('.r-thumb', (is) => is.every((i) => getComputedStyle(i).objectFit === 'cover'))) && distort.length === 2);
     if (w === 1180) {

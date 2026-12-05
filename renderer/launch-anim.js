@@ -5,7 +5,7 @@
   function create(deps) {
     const doc = deps.document;
     const st = deps.setTimeout, ct = deps.clearTimeout;
-    const FADE = 260, DONE_HOLD = 1100, MAX = 120000;
+    const FADE = 260, DONE_HOLD = 1100, MAX = 300000;
     let el = null, textEl = null, subEl = null, phase = 'idle', timers = [];
 
     const later = (fn, ms) => { const t = st(fn, ms); timers.push(t); return t; };
@@ -40,6 +40,7 @@
       status(s) {
         if (phase === 'idle' || !s) return;
         if (s.state === 'starting') { phase = 'starting'; set('Starting the game', 'The window can take a moment to appear'); }
+        else if (s.state === 'preparing') { phase = 'preparing'; set('Getting Java ready', String(s.message || '').slice(0, 80)); }
         else if (s.state === 'running') {
           phase = 'running'; set('Minecraft is running', 'Have fun!');
           clear(); later(() => api.hide(), DONE_HOLD);

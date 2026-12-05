@@ -17,6 +17,7 @@ a.show('1.21.11'); t('show builds one overlay and shows it', body.children.lengt
 t('text follows launch phase and shows the version', texts()[1].textContent === 'Preparing Minecraft' && texts()[2].textContent === 'Version 1.21.11');
 t('accessible: role=status, logo has empty alt', overlay().attrs.role === 'status' && texts()[0].children[1].attrs.alt === '');
 a.show('1.20.1'); t('show twice reuses the same overlay', body.children.length === 1 && texts()[2].textContent === 'Version 1.20.1');
+a.status({ state: 'preparing', message: 'Downloading Java 21: 42%' }); t('preparing status shows the Java download text', a.phase === 'preparing' && texts()[1].textContent === 'Getting Java ready' && texts()[2].textContent === 'Downloading Java 21: 42%');
 a.status({ state: 'starting' }); t('starting status updates the text', a.phase === 'starting' && texts()[1].textContent === 'Starting the game');
 a.status({ state: 'running' }); t('running status says so and keeps it briefly', a.phase === 'running' && overlay().cls.has('on') && !overlay().cls.has('out'));
 tick(1200); t('then fades out', overlay().cls.has('out') && a.phase === 'idle');
@@ -25,7 +26,7 @@ a.show('1.21.11'); a.status({ state: 'failed', message: 'x' }); tick(10); t('fai
 tick(300); a.show('1.21.11'); a.status({ state: 'crashed' }); t('crashed hides right away', a.phase === 'idle');
 tick(300); a.show('1.21.11'); a.hide(); t('hide() works (launch error path)', a.phase === 'idle'); tick(300);
 a.show('1.21.11'); texts()[3].l.click(); t('Hide button hides it', a.phase === 'idle'); tick(300);
-a.show('1.21.11'); tick(121000); t('never stuck: auto-hides after 2 minutes', a.phase === 'idle' && overlay().cls.has('out')); tick(300);
+a.show('1.21.11'); tick(301000); t('never stuck: auto-hides after 5 minutes (long enough for a first-time Java download)', a.phase === 'idle' && overlay().cls.has('out')); tick(300);
 a.show('x'.repeat(200)); t('long version text is cut', texts()[2].textContent.length < 60); a.hide(); a.hide(); t('hide twice is safe', true);
 const css = fs.readFileSync(path.join(__dirname, '..', 'renderer', 'launch-anim.css'), 'utf8');
 t('css respects reduced motion and only loads bundled images', /prefers-reduced-motion/.test(css) && !/url\((?!["']?\.\.\/assets\/)/.test(css) && !/https?:/.test(css));

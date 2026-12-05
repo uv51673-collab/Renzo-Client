@@ -8,6 +8,24 @@ const RENZO_NOTES = [
   { version: '0.1.0', title: 'Renzo Client', text: 'Auto-updates, one-click Modrinth modpack install, and Fabric API plus the Renzo mod set up when you launch with Fabric.' },
 ];
 
+const homePt = { data: null, at: 0, loading: false };
+
+async function homeLoadPlaytime() {
+  if (homePt.loading || (homePt.data && Date.now() - homePt.at < 20000)) return;
+  homePt.loading = true; homePt.at = Date.now();
+  const r = await window.frost.playtime.get();
+  homePt.loading = false; homePt.at = Date.now();
+  homePt.data = r && r.ok ? r : { totalSec: 0, weekSec: 0, sessions: 0, longestSec: 0, days: [], playingNow: false };
+  render();
+}
+
+function homeDur(sec) {
+  const m = Math.floor(sec / 60);
+  if (m < 1) return sec > 0 ? '<1 min' : '0 min';
+  if (m < 60) return `${m} min`;
+  return `${Math.floor(m / 60)} h ${m % 60} min`;
+}
+
 const homeInst = { list: null, at: 0, loading: false };
 
 async function homeLoadInstances() {
@@ -161,6 +179,22 @@ function renzoHome() {
       insts.length ? h('div', { class: 'r-tiles' }, ...insts.slice(0, 4).map(tile))
         : h('p', { class: 'r-empty' }, homeInst.list ? 'No instances yet. Install a Minecraft version from Versions and it will show up here.' : 'Loading...')));
 
+  homeLoadPlaytime();
+  const pt = homePt.data;
+  const maxDay = pt ? Math.max(1, ...pt.days.map((d) => d.sec)) : 1;
+  const dayName = (iso) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(`${iso}T12:00:00`).getDay()];
+  const bars = pt && pt.days.length ? h('div', { class: 'r-bars', role: 'img', 'aria-label': 'Playtime in the last 7 days' },
+    ...pt.days.map((d) => { const fill = h('i', {}); fill.style.height = `${d.sec ? Math.max(6, Math.round(d.sec / maxDay * 100)) : 3}%`; return h('span', { class: d.sec ? 'on' : '', title: `${d.date}: ${homeDur(d.sec)}` }, fill, h('small', {}, dayName(d.date))); })) : null;
+  const playtimeCard = h('section', { class: 'r-card r-play' },
+    h('div', { class: 'r-card-in' },
+      h('h2', {}, icon('clock'), 'Playtime', pt && pt.playingNow ? h('span', { class: 'r-badge on' }, 'Playing now') : null),
+      ...(!pt ? [h('p', { class: 'r-empty' }, 'Loading...')] : [
+        h('div', { class: 'r-big' }, homeDur(pt.totalSec), h('small', {}, 'total')),
+        bars,
+        h('div', { class: 'r-mini' }, h('span', {}, h('b', {}, homeDur(pt.weekSec)), 'last 7 days'), h('span', {}, h('b', {}, String(pt.sessions)), pt.sessions === 1 ? 'session' : 'sessions'), h('span', {}, h('b', {}, homeDur(pt.longestSec)), 'longest')),
+        pt.sessions === 0 ? h('p', { class: 'r-empty' }, 'Starts counting from your next game.') : null,
+      ])));
+
   const sum = (k) => insts.reduce((n, it) => n + (it.counts ? it.counts[k] : 0), 0);
   const stat = (name, k, label) => h('a', { class: 'r-stat', href: k === 'worlds' || k === 'mods' ? (k === 'mods' ? '#mods' : '#instances') : '#mods' }, icon(name), h('b', {}, String(sum(k))), h('span', {}, label));
   const library = h('section', { class: 'r-card r-lib' },
@@ -170,6 +204,6 @@ function renzoHome() {
 
   return h('div', { class: 'r-home' },
     h('div', { class: 'r-main' }, hero, installPanel(), gamePanel(), cont, h('div', { class: 'r-two' }, quick, setup)),
-    h('div', { class: 'r-side' }, news, servers, library),
+    h('div', { class: 'r-side' }, news, servers, playtimeCard, library),
   );
 }

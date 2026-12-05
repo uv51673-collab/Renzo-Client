@@ -1,0 +1,35 @@
+// Automatic Java: right download URL, checksum, allowed hosts, layout check, reuse. All network/unpack calls are fakes.
+const fs = require('fs'); const os = require('os'); const path = require('path');
+const ja = require('../javaauto');
+let fail = 0; const t = (n, c, x = '') => { if (!c) fail++; console.log(`${c ? 'PASS' : 'FAIL'}  ${n}${x ? '  ' + x : ''}`); };
+const mkdir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'ja-'));
+const SUM = 'a'.repeat(64);
+const answer = (over = {}) => [{ binary: { package: { link: 'https://github.com/adoptium/temurin21-binaries/releases/download/x/jre.tar.gz', name: 'jre.tar.gz', checksum: SUM, ...over } } }];
+const fakeExtract = (layout = true) => async (_a, dest) => { if (layout) { fs.mkdirSync(path.join(dest, 'bin'), { recursive: true }); fs.writeFileSync(path.join(dest, 'bin', 'java'), 'x'); } };
+(async () => {
+  t('majors map up to a published one', ja.pickMajor(8) === 8 && ja.pickMajor(16) === 16 && ja.pickMajor(18) === 21 && ja.pickMajor(21) === 21 && ja.pickMajor(0) === null && ja.pickMajor('x') === null);
+  t('hosts: github ok, others blocked, http blocked', ja.hostOk('https://github.com/a') && ja.hostOk('https://objects.githubusercontent.com/a') && !ja.hostOk('https://evil.example/a') && !ja.hostOk('http://github.com/a') && !ja.hostOk('https://github.com.evil.example/a'));
+  t('platform: linux x64 / windows arm64 / mac unsupported', JSON.stringify(ja.platformInfo('linux', 'x64')) === '{"os":"linux","cpu":"x64"}' && ja.platformInfo('win32', 'arm64').cpu === 'aarch64' && ja.platformInfo('darwin', 'x64') === null);
+  let dir = mkdir(), asked = null;
+  let r = await ja.ensure({ major: 21, dir, platform: 'linux', arch: 'x64', fetchJson: async (u) => { asked = u; return answer(); }, download: async () => SUM, extract: fakeExtract() });
+  t('success installs into temurin-21', r.ok && r.major === 21 && fs.existsSync(path.join(dir, 'temurin-21', 'bin', 'java')), JSON.stringify(r));
+  t('asks Adoptium for a JRE of that major/os/cpu', /\/assets\/latest\/21\/hotspot\?architecture=x64&image_type=jre&os=linux/.test(asked), asked);
+  t('no temp folders left behind', fs.readdirSync(dir).every((n) => !n.startsWith('.temurin')));
+  let called = false;
+  r = await ja.ensure({ major: 21, dir, platform: 'linux', arch: 'x64', fetchJson: async () => { called = true; return answer(); }, download: async () => SUM, extract: fakeExtract() });
+  t('second time reuses it without any download', r.ok && r.reused && !called);
+  dir = mkdir();
+  r = await ja.ensure({ major: 17, dir, platform: 'linux', arch: 'x64', fetchJson: async () => answer(), download: async () => 'b'.repeat(64), extract: fakeExtract() });
+  t('wrong checksum is refused and nothing installed', !r.ok && /checksum/.test(r.error) && !fs.existsSync(path.join(dir, 'temurin-17')));
+  r = await ja.ensure({ major: 17, dir, platform: 'linux', arch: 'x64', fetchJson: async () => answer({ link: 'https://evil.example/jre.tar.gz' }), download: async () => SUM, extract: fakeExtract() });
+  t('untrusted download host is refused', !r.ok && /trust/.test(r.error));
+  r = await ja.ensure({ major: 17, dir, platform: 'linux', arch: 'x64', fetchJson: async () => answer({ checksum: 'nothex' }), download: async () => SUM, extract: fakeExtract() });
+  t('missing/invalid checksum from Adoptium is refused', !r.ok);
+  r = await ja.ensure({ major: 17, dir, platform: 'linux', arch: 'x64', fetchJson: async () => answer(), download: async () => SUM, extract: fakeExtract(false) });
+  t('unexpected archive layout is refused', !r.ok && /layout/.test(r.error) && !fs.existsSync(path.join(dir, 'temurin-17')));
+  r = await ja.ensure({ major: 17, dir, platform: 'linux', arch: 'x64', fetchJson: async () => { throw new Error('offline'); }, download: async () => SUM, extract: fakeExtract() });
+  t('network error gives a calm message', !r.ok && /offline/.test(r.error));
+  r = await ja.ensure({ major: 17, dir, platform: 'darwin', arch: 'x64' });
+  t('unsupported system says so', !r.ok && /not available/.test(r.error));
+  console.log(fail ? `\n${fail} FAILED` : '\njavaauto: all passed'); process.exit(fail ? 1 : 0);
+})();

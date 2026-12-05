@@ -313,7 +313,7 @@ function setLoader(id, loader) {
 }
 
 /* ---------- Playing ---------- */
-const gameBusy = () => Boolean(state.game && ['launching', 'starting', 'running'].includes(state.game.state));
+const gameBusy = () => Boolean(state.game && ['launching', 'preparing', 'starting', 'running'].includes(state.game.state));
 
 async function launchGame() {
   const id = store.selectedVersion;
