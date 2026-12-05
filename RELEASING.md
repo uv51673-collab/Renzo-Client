@@ -29,3 +29,8 @@
 - .deb auto-update nahi hota; Windows .exe aur Linux AppImage hote hain.
 - Pehli updater wali build users ko ek baar manually install karni padegi.
 - Fabric mod jar assets/mods me bundle karke commit karo (tools/bundle-frost-mod.py), warna Right Shift menu nahi aayega.
+
+## Mod apne aap bundle hota hai
+Release workflow mod/ ko build karke jar launcher me bundle kar deta hai (assets/mods). Isliye Fabric launch par Fabric API + Renzo menu + skin mod
+users ke PC par apne aap install ho jaate hain. Mod ka version mod/gradle.properties (mod_version) me badlo.
+Mod sirf us Minecraft version ke liye bundle hota hai jo mod/gradle.properties me hai (abhi 1.21.11).
