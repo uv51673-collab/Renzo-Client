@@ -50,7 +50,8 @@ jobs:
           JAR=$(ls mod/build/libs/frost-nametag-*.jar | grep -v -e '-sources' -e '-dev' | head -n1)
           echo "Bundling $JAR for Minecraft $MC"
           python tools/bundle-frost-mod.py "$JAR" --mc "$MC"
-      - name: Unit tests
+      - name: Unit tests (Linux only; tests use POSIX paths)
+        if: runner.os == 'Linux'
         run: npm test
       - name: Build and publish
         shell: bash
