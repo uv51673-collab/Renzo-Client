@@ -3,8 +3,8 @@
     {
       "type": "bitmap",
       "file": "frostclient:font/frost_logo_menu.png",
-      "ascent": 16,
-      "height": 18,
+      "ascent": 13,
+      "height": 20,
       "chars": [""]
     }
   ]

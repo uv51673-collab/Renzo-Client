@@ -31,8 +31,11 @@ public final class NametagLogo {
                 if (logo == null) { failed = true; LOG.warn("Nametag logo disabled: the logo text could not be built."); return; }
                 LOG.info("Nametag logo ready.");
             }
-            MutableText out = logo.copy();
-            cir.setReturnValue(out.append(current));
+            // The logo has its own font; the name must NOT inherit it (it would render as empty boxes), so both go side by side in a plain parent.
+            MutableText out = Text.empty();
+            out.append(logo);
+            out.append(current);
+            cir.setReturnValue(out);
         } catch (Throwable t) {
             failed = true;
             LOG.warn("Nametag logo disabled: {}", t.toString());

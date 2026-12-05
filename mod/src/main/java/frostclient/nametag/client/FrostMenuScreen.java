@@ -240,7 +240,7 @@ public final class FrostMenuScreen extends Screen {
         ctx.fill(px + 1, py + HEAD, px + pw - 1, py + HEAD + 1, LINE);
         Text logo = FrostLogo.get();
         int tx = px + 10;
-        if (logo != null) { ctx.drawText(tr, logo, tx, py + 3, 0xFFFFFFFF, false); tx += 20; }
+        if (logo != null) { ctx.drawText(tr, logo, tx, py + 8, 0xFFFFFFFF, false); tx += 40; }
         ctx.drawText(tr, "RENZO CLIENT", tx, py + 8, TEXT, true);
         ctx.drawText(tr, "MOD MENU", tx + tr.getWidth("RENZO CLIENT") + 6, py + 8, ICE, false);
         boolean xh = in(mx, my, px + pw - 22, py + 4, 16, 16);
