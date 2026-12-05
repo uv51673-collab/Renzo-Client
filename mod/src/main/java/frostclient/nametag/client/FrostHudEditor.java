@@ -14,15 +14,15 @@ import org.lwjgl.glfw.GLFW;
  * signatures to depend on); while dragging only an override position is updated, and the config is written once on drop.
  */
 public final class FrostHudEditor extends Screen {
-    private static final int PANEL = 0xFF0B1623, PANEL2 = 0xFF112033, LINE = 0xFF182A3D, LINE2 = 0xFF24435E;
-    private static final int TEXT = 0xFFEAF6FF, MUTED = 0xFF7F9BB1, ICE = 0xFF9BE7FF, ICE2 = 0xFF56C4F0;
+    private static final int PANEL = 0xFF0F1A38, PANEL2 = 0xFF14234A, LINE = 0xFF1F3166, LINE2 = 0xFF2C4690;
+    private static final int TEXT = 0xFFF2F6FF, MUTED = 0xFFA9B8DD, ICE = 0xFF6AA2FF, ICE2 = 0xFF3B7BF5;
     private String selId = "";
     private boolean dragging, wasDown;
     private int offX, offY;
     private final String[] labels = { "Scale -", "Scale +", "Opacity -", "Opacity +", "Reset layout", "Done" };
     private int bx, by, bw;
 
-    public FrostHudEditor() { super(Text.literal("Frost HUD Editor")); }
+    public FrostHudEditor() { super(Text.literal("Renzo HUD Editor")); }
 
     @Override public boolean shouldPause() { return false; }
     @Override public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) { }

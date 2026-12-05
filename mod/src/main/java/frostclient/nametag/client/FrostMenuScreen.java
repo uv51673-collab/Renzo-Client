@@ -21,8 +21,8 @@ import java.util.function.Supplier;
  * Static layout, no blur, no animation loops (only a 150 ms fade-in), so opening it costs almost nothing.
  */
 public final class FrostMenuScreen extends Screen {
-    private static final int INK = 0xFF050A12, PANEL = 0xFF0B1623, PANEL2 = 0xFF112033, LINE = 0xFF182A3D, LINE2 = 0xFF24435E;
-    private static final int TEXT = 0xFFEAF6FF, MUTED = 0xFF7F9BB1, ICE = 0xFF9BE7FF, ICE2 = 0xFF56C4F0, ONFILL = 0xFF0E3550, WARN = 0xFFFACC15;
+    private static final int INK = 0xFF060B1C, PANEL = 0xFF0F1A38, PANEL2 = 0xFF14234A, LINE = 0xFF1F3166, LINE2 = 0xFF2C4690;
+    private static final int TEXT = 0xFFF2F6FF, MUTED = 0xFFA9B8DD, ICE = 0xFF6AA2FF, ICE2 = 0xFF3B7BF5, ONFILL = 0xFF1D3F94, WARN = 0xFFFACC15;
     private static final int HEAD = 24, CARD_H = 70, GAP = 6, PAD = 10, ROW_H = 18, ROW_STEP = 20;
     private static final String[] PRESETS = { "Minimal", "PvP", "Explorer", "Safe", "Save mine", "Load mine" };
     private static final String VERSION = FabricLoader.getInstance().getModContainer("frostnametag")
@@ -241,8 +241,8 @@ public final class FrostMenuScreen extends Screen {
         Text logo = FrostLogo.get();
         int tx = px + 10;
         if (logo != null) { ctx.drawText(tr, logo, tx, py + 3, 0xFFFFFFFF, false); tx += 20; }
-        ctx.drawText(tr, "FROST CLIENT", tx, py + 8, TEXT, true);
-        ctx.drawText(tr, "MOD MENU", tx + tr.getWidth("FROST CLIENT") + 6, py + 8, ICE, false);
+        ctx.drawText(tr, "RENZO CLIENT", tx, py + 8, TEXT, true);
+        ctx.drawText(tr, "MOD MENU", tx + tr.getWidth("RENZO CLIENT") + 6, py + 8, ICE, false);
         boolean xh = in(mx, my, px + pw - 22, py + 4, 16, 16);
         ctx.drawText(tr, "x", px + pw - 16, py + 8, xh ? ICE : MUTED, false);
 

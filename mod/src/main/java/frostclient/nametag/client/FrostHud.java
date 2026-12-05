@@ -20,7 +20,7 @@ import java.util.Arrays;
  */
 public final class FrostHud {
     private static final int TEXT = 0, GRAPH = 1, KEYS = 2, ARMOR = 3, HELD = 4, COOL = 5;
-    private static final int WHITE = 0xFFFFFFFF, PANEL = 0x99050A12;
+    private static final int WHITE = 0xFFFFFFFF, PANEL = 0x99060B1C;
     private static final EquipmentSlot[] ARMOR_SLOTS = { EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET };
     private static final String[] PCT = new String[101];
     private static final ArrayDeque<Long> leftClicks = new ArrayDeque<>(), rightClicks = new ArrayDeque<>();
@@ -228,9 +228,9 @@ public final class FrostHud {
     }
 
     private static void key(DrawContext ctx, TextRenderer tr, int x, int y, int w, int h, String label, boolean down, int a) {
-        ctx.fill(x, y, x + w, y + h, Gfx.a(down ? 0xCC56C4F0 : PANEL, a));
-        border(ctx, x, y, w, h, Gfx.a(down ? 0xFF9BE7FF : 0x6624435E, a));
-        if (!label.isEmpty()) ctx.drawText(tr, label, x + (w - tr.getWidth(label)) / 2, y + (h - 8) / 2, Gfx.a(down ? 0xFF050A12 : WHITE, a), false);
+        ctx.fill(x, y, x + w, y + h, Gfx.a(down ? 0xCC3B7BF5 : PANEL, a));
+        border(ctx, x, y, w, h, Gfx.a(down ? 0xFF6AA2FF : 0x662C4690, a));
+        if (!label.isEmpty()) ctx.drawText(tr, label, x + (w - tr.getWidth(label)) / 2, y + (h - 8) / 2, Gfx.a(down ? 0xFF060B1C : WHITE, a), false);
     }
 
     private static void keystrokes(DrawContext ctx, TextRenderer tr, int a) {
@@ -255,7 +255,7 @@ public final class FrostHud {
                     String t = PCT[pct]; if (t == null) t = PCT[pct] = pct + "%";
                     ctx.drawText(tr, t, 19, y + 4, Gfx.a(pct > 50 ? 0xFF5EF0D0 : pct > 20 ? 0xFFF0C36A : 0xFFFF8A8A, a), true);
                 }
-            } else if (editing) border(ctx, 0, y, 16, 16, Gfx.a(0x6624435E, a));
+            } else if (editing) border(ctx, 0, y, 16, 16, Gfx.a(0x662C4690, a));
             y += 20;
         }
     }
@@ -269,8 +269,8 @@ public final class FrostHud {
     private static void cooldown(DrawContext ctx, MinecraftClient mc, int a) {
         float p = Math.max(0f, Math.min(1f, mc.player.getAttackCooldownProgress(0f)));
         ctx.fill(0, 0, 50, 6, Gfx.a(PANEL, a));
-        ctx.fill(1, 1, 1 + Math.round(48 * p), 5, Gfx.a(p >= 1f ? 0xFF5EF0D0 : 0xFF56C4F0, a));
-        border(ctx, 0, 0, 50, 6, Gfx.a(0xFF24435E, a));
+        ctx.fill(1, 1, 1 + Math.round(48 * p), 5, Gfx.a(p >= 1f ? 0xFF5EF0D0 : 0xFF3B7BF5, a));
+        border(ctx, 0, 0, 50, 6, Gfx.a(0xFF2C4690, a));
     }
 
     // Waypoints are projected onto the screen with plain maths (no world rendering, so no FPS cost).
