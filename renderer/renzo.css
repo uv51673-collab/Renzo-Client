@@ -101,4 +101,24 @@ body { background: radial-gradient(1200px 600px at 70% -10%, #0e1f4f 0%, var(--i
 .r-badge.off { color: #ff8a98; border-color: #7a2630; background: rgba(160, 40, 55, .18); }
 .r-wide { display: block; width: 100%; margin-top: 14px; padding: 10px; text-align: center; text-decoration: none; color: var(--text); font-size: 13px; font-weight: 600; border-radius: 11px; border: 1px solid var(--line-2); background: rgba(14, 26, 58, .9); cursor: pointer; }
 .r-wide:hover:not(:disabled) { border-color: var(--ice); background: var(--panel-2); }
+
+.r-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.r-tile { display: flex; flex-direction: column; gap: 6px; padding: 14px; text-align: left; color: var(--text); font: inherit; cursor: pointer; border-radius: 13px; border: 1px solid var(--line); background: rgba(14, 26, 58, .85); }
+.r-tile:hover { border-color: var(--ice); transform: translateY(-2px); background: var(--panel-2); }
+.r-tile.sel { border-color: var(--ice); box-shadow: var(--glow); }
+.r-tile-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.r-tile-top b { font-size: 18px; }
+.r-tile-top .r-badge { margin-left: 0; }
+.r-tile-ago { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.r-tile-ago svg.ic { width: 14px; height: 14px; color: var(--ice); }
+.r-tile small { color: var(--faint); font-size: 12px; }
+.r-tile-sel { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--ice); }
+.r-tile-sel svg.ic { width: 14px; height: 14px; }
+.r-empty { margin: 0; color: var(--muted); font-size: 13px; }
+.r-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.r-stat { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(10, 19, 46, .82); color: var(--text); text-decoration: none; }
+.r-stat:hover { border-color: var(--ice); transform: translateY(-2px); }
+.r-stat svg.ic { width: 18px; height: 18px; color: var(--ice); margin-bottom: 4px; }
+.r-stat b { font-size: 22px; line-height: 1; }
+.r-stat span { font-size: 12px; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

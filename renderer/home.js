@@ -8,6 +8,28 @@ const RENZO_NOTES = [
   { version: '0.1.0', title: 'Renzo Client', text: 'Auto-updates, one-click Modrinth modpack install, and Fabric API plus the Renzo mod set up when you launch with Fabric.' },
 ];
 
+const homeInst = { list: null, at: 0, loading: false };
+
+async function homeLoadInstances() {
+  if (homeInst.loading || (homeInst.list && Date.now() - homeInst.at < 20000)) return;
+  homeInst.loading = true; homeInst.at = Date.now();
+  const r = await window.frost.instances.list();
+  homeInst.loading = false; homeInst.at = Date.now();
+  homeInst.list = r && r.ok ? r.items : [];
+  render();
+}
+
+function homeAgo(iso) {
+  const t = Date.parse(iso || '');
+  if (!t) return 'Never played';
+  const m = Math.max(0, Math.round((Date.now() - t) / 60000));
+  if (m < 1) return 'Played just now';
+  if (m < 60) return `Played ${m} min ago`;
+  if (m < 1440) return `Played ${Math.round(m / 60)} h ago`;
+  const d = Math.round(m / 1440);
+  return d === 1 ? 'Played yesterday' : `Played ${d} days ago`;
+}
+
 const homeSv = { list: null, error: null, status: null, checking: false };
 
 async function homeLoadServers() {
@@ -122,8 +144,32 @@ function renzoHome() {
     ),
   );
 
+  homeLoadInstances();
+  const insts = homeInst.list || [];
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const tile = (it) => {
+    const isSel = it.mc === sel && (it.loader === 'fabric') === (loaderFor(it.mc) === 'fabric');
+    return h('button', { class: `r-tile${isSel ? ' sel' : ''}`, onclick: () => { if (it.loader === 'fabric' || it.loader === 'vanilla') setLoader(it.mc, it.loader); pickVersion(it.mc); } },
+      h('span', { class: 'r-tile-top' }, h('b', {}, it.mc), h('span', { class: 'r-badge' }, it.loader === 'fabric' ? 'Fabric' : it.loader === 'vanilla' ? 'Vanilla' : it.loader)),
+      h('span', { class: 'r-tile-ago' }, icon('clock'), homeAgo(it.lastPlayed)),
+      h('small', {}, `${plural(it.counts.worlds, 'world')} · ${plural(it.counts.mods, 'mod')}`),
+      isSel ? h('span', { class: 'r-tile-sel' }, icon('check'), 'Selected') : null);
+  };
+  const cont = h('section', { class: 'r-card r-cont' },
+    h('div', { class: 'r-card-in' },
+      h('h2', {}, icon('clock'), 'Continue playing', h('a', { href: '#instances', class: 'r-more' }, 'All instances ', icon('arrow'))),
+      insts.length ? h('div', { class: 'r-tiles' }, ...insts.slice(0, 4).map(tile))
+        : h('p', { class: 'r-empty' }, homeInst.list ? 'No instances yet. Install a Minecraft version from Versions and it will show up here.' : 'Loading...')));
+
+  const sum = (k) => insts.reduce((n, it) => n + (it.counts ? it.counts[k] : 0), 0);
+  const stat = (name, k, label) => h('a', { class: 'r-stat', href: k === 'worlds' || k === 'mods' ? (k === 'mods' ? '#mods' : '#instances') : '#mods' }, icon(name), h('b', {}, String(sum(k))), h('span', {}, label));
+  const library = h('section', { class: 'r-card r-lib' },
+    h('div', { class: 'r-card-in' },
+      h('h2', {}, icon('instances'), 'Your library'),
+      h('div', { class: 'r-stats' }, stat('worlds', 'worlds', 'Worlds'), stat('mods', 'mods', 'Mods'), stat('resourcepacks', 'resourcepacks', 'Resource packs'), stat('shaders', 'shaders', 'Shaders'))));
+
   return h('div', { class: 'r-home' },
-    h('div', { class: 'r-main' }, hero, installPanel(), gamePanel(), h('div', { class: 'r-two' }, quick, setup)),
-    h('div', { class: 'r-side' }, news, servers),
+    h('div', { class: 'r-main' }, hero, installPanel(), gamePanel(), cont, h('div', { class: 'r-two' }, quick, setup)),
+    h('div', { class: 'r-side' }, news, servers, library),
   );
 }
