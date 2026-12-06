@@ -138,29 +138,7 @@ function renzoHome() {
     ),
   );
 
-  homeLoadServers();
-  const list = homeSv.list || [];
-  const s = list.find((x) => x.favorite) || list[0] || null;
-  const st = s && homeSv.status && homeSv.status.id === s.id ? homeSv.status : null;
-  let badge = null;
-  let detail = 'Add a server in Server Manager to see it here.';
-  if (s) {
-    const addr = s.explicitPort ? `${s.host}:${s.port}` : s.host;
-    detail = addr;
-    if (homeSv.checking) badge = h('span', { class: 'r-badge' }, 'Checking...');
-    else if (st) badge = h('span', { class: `r-badge ${st.online ? 'on' : 'off'}` }, st.online ? 'Online' : 'Offline');
-  }
-  const stText = st && st.online ? [st.players && st.players.online != null ? `${st.players.online}${st.players.max != null ? ` / ${st.players.max}` : ''} players` : null, st.latencyMs ? `${st.latencyMs} ms` : null].filter(Boolean).join(' · ') : st ? (st.error || 'Could not reach the server') : s ? 'Not checked yet' : '';
-  const servers = h('section', { class: 'r-card r-servers' },
-    h('div', { class: 'r-card-in' },
-      h('h2', {}, icon('servers'), 'Your servers', badge),
-      h('div', { class: 'r-news-row' },
-        renzoImg('server-thumb.webp', 'r-thumb sm', 144, 82),
-        h('div', {}, h('b', {}, s ? s.name : homeSv.error ? 'Server list unavailable' : homeSv.list ? 'No servers yet' : 'Loading...'), h('p', {}, detail), stText ? h('small', {}, stText) : null),
-      ),
-      s ? h('button', { class: 'r-wide', disabled: homeSv.checking, onclick: () => homeCheckServer(s) }, homeSv.checking ? 'Checking...' : 'Check status') : h('a', { class: 'r-wide', href: '#servers' }, 'Open Server Manager'),
-    ),
-  );
+  const servers = chromeSkinCard();
 
   homeLoadInstances();
   const insts = homeInst.list || [];

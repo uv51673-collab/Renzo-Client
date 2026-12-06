@@ -8,8 +8,8 @@ const mock = () => {
   const noop = () => () => {};
   window.frost = {
     log() {}, windowControl() {}, appInfo: () => Promise.resolve({ name: 'Renzo Client', version: '0.1.0', platform: 'linux', arch: 'x64', electron: '28', totalMemMB: 16384, dataDir: '/x' }),
-    getVersions: () => ok({ versions: [] }),
-    profiles: { list: () => ok({ profiles: [{ id: 'p1', name: 'RenzoTheGoat', model: 'classic', skin: null }], selected: 'p1', selectedId: 'p1' }), select: ok, add: ok, rename: ok, remove: ok },
+    getVersions: () => ok({ versions: [{ id: '1.21.11', type: 'release', releaseTime: '2025-12-01T00:00:00Z' }, { id: '1.20.4', type: 'release', releaseTime: '2023-12-07T00:00:00Z' }, { id: '24w01a', type: 'snapshot', releaseTime: '2024-01-03T00:00:00Z' }], latest: { release: '1.21.11', snapshot: '24w01a' } }),
+    profiles: { list: () => ok({ profiles: [{ id: 'p1', name: 'RenzoTheGoat', model: 'classic', skin: null }, { id: 'p2', name: 'Eren_Yeager', model: 'classic', skin: null }], selected: 'p1', selectedId: 'p1' }), select: (id) => { window.__sel = id; return ok({ db: { profiles: [{ id: 'p1', name: 'RenzoTheGoat', model: 'classic', skin: null }, { id: 'p2', name: 'Eren_Yeager', model: 'classic', skin: null }], selectedId: id } }); }, add: ok, rename: ok, remove: ok },
     skins: { list: () => ok({ skins: [] }), import: ok, read: () => ok({}) },
     settings: { get: () => Promise.resolve({ limits: { min: 1024, max: 8192 }, memoryMB: 4096, java: { mode: 'auto' } }), set: ok },
     java: { detect: () => ok({ runtimes: [], problems: [] }), need: () => ok({}) },
@@ -41,27 +41,39 @@ const mock = () => {
     await p.goto('file://' + root + '/renderer/index.html');
     await p.waitForSelector('.r-home'); await p.waitForTimeout(500);
     const imgs = await p.$$eval('img', (is) => is.map((i) => ({ s: i.getAttribute('src'), ok: i.complete && i.naturalWidth > 0 })));
-    t(`${w}x${h}: all ${imgs.length} images loaded`, imgs.length >= 7 && imgs.every((i) => i.ok), JSON.stringify(imgs.filter((i) => !i.ok)));
-    const navs = await p.$$eval('#nav a:not(.me)', (a) => a.map((x) => x.textContent.trim()));
-    t(`${w}x${h}: 11 sidebar items`, navs.length === 11, navs.join(','));
+    t(`${w}x${h}: all ${imgs.length} images loaded`, imgs.length >= 6 && imgs.every((i) => i.ok), JSON.stringify(imgs.filter((i) => !i.ok)));
+    const navs = await p.$$eval('#nav > a', (a) => a.map((x) => x.textContent.trim()));
+    t(`${w}x${h}: sidebar keeps only Versions, Instances, Mods, Skins`, navs.join(',') === 'Versions,Instances,Mods,Skins', navs.join(','));
+    t(`${w}x${h}: Home is an icon-only square button`, (await p.$eval('.home-btn', (e) => e.textContent.trim() === '' && Math.abs(e.getBoundingClientRect().width - e.getBoundingClientRect().height) < 1)));
+    t(`${w}x${h}: gear + plus pinned at the bottom of the sidebar`, await p.evaluate(() => { const g = document.querySelector('.sq-btn[aria-label="Settings"]').getBoundingClientRect(); const pl = document.querySelector('.sq-btn[aria-label="New instance"]').getBoundingClientRect(); const r = document.getElementById('nav').getBoundingClientRect(); return pl.bottom < g.top && r.bottom - g.bottom < 60 && g.left - r.left < 30; }));
+    t(`${w}x${h}: no "Your servers" card, skin card instead`, !/Your servers/.test(await p.$eval('.r-home', (e) => e.textContent)) && /Your skin/.test(await p.$eval('.r-skin', (e) => e.textContent)) && /Add skin/.test(await p.$eval('.r-skin', (e) => e.textContent)));
     const ov = await p.evaluate(() => { const pg = document.getElementById('page'); return document.documentElement.scrollWidth > innerWidth || pg.scrollWidth > pg.clientWidth; });
     t(`${w}x${h}: no horizontal overflow`, !ov);
     t(`${w}x${h}: footer visible`, await p.$eval('.footbar', (f) => f.getBoundingClientRect().bottom <= innerHeight + 1));
     const txt = await p.$eval('.r-hero-sub', (e) => e.textContent);
     t(`${w}x${h}: hero shows real version+loader`, /1\.21\.11/.test(txt) && /Fabric/.test(txt), txt);
-    t(`${w}x${h}: icons rendered`, await p.$$eval('#nav svg', (s) => s.every((x) => x.children.length >= 1)));
+    t(`${w}x${h}: icons rendered`, await p.$$eval('#nav svg, .acct-tile svg', (s) => s.every((x) => x.children.length >= 1)));
     t(`${w}x${h}: Continue playing shows real instances`, (await p.$$eval('.r-tile', (a) => a.length)) === 2 && /Played 3 h ago/.test(await p.$eval('.r-cont', (e) => e.textContent)) && /Never played/.test(await p.$eval('.r-cont', (e) => e.textContent)));
     t(`${w}x${h}: library totals are sums`, (await p.$$eval('.r-stat b', (a) => a.map((x) => x.textContent).join(','))) === '3,14,1,2');
     t(`${w}x${h}: Playtime shows real totals`, /12 h 45 min/.test(await p.$eval('.r-play', (e) => e.textContent)) && (await p.$$eval('.r-bars span', (a) => a.length)) === 7 && /3 h 30 min/.test(await p.$eval('.r-play', (e) => e.textContent)));
     const distort = await p.$$eval('.r-thumb', (is) => is.map((i) => i.naturalWidth / i.naturalHeight));
-    t(`${w}x${h}: thumbnails keep aspect (object-fit)`, (await p.$$eval('.r-thumb', (is) => is.every((i) => getComputedStyle(i).objectFit === 'cover'))) && distort.length === 2);
+    t(`${w}x${h}: thumbnails keep aspect (object-fit)`, (await p.$$eval('.r-thumb', (is) => is.every((i) => getComputedStyle(i).objectFit === 'cover'))) && distort.length === 1);
     if (w === 1180) {
-      await p.click('.r-wide'); await p.waitForTimeout(200);
-      t('server check shows Online + players', /Online/.test(await p.$eval('.r-servers .r-badge', (e) => e.textContent)) && /3 \/ 20/.test(await p.$eval('.r-servers', (e) => e.textContent)));
+      await p.click('#acct-tile'); await p.waitForTimeout(150);
+      t('avatar tile opens the account panel', (await p.$$eval('#acct-pop .acct-row', (a) => a.length)) === 2 && /OTHER ACCOUNTS/.test(await p.$eval('#acct-pop', (e) => e.textContent)) && /Add account/.test(await p.$eval('#acct-pop', (e) => e.textContent)) && (await p.$$eval('#acct-pop .dot', (a) => a.length)) === 1);
+      await p.mouse.click(700, 400); await p.waitForTimeout(150);
+      t('clicking outside closes the account panel', (await p.$$eval('#acct-pop', (a) => a.length)) === 0);
+      await p.click('#acct-tile'); await p.click('#acct-pop .acct-row:not(.active) .acct-act'); await p.waitForTimeout(200);
+      t('switch icon selects that account and closes the panel', (await p.evaluate(() => window.__sel)) === 'p2' && (await p.$$eval('#acct-pop', (a) => a.length)) === 0 && /Eren_Yeager/.test(await p.$eval('#acct-tile', (e) => e.getAttribute('aria-label'))));
+      await p.click('.sq-btn[aria-label="New instance"]'); await p.waitForTimeout(250);
+      t('plus opens New instance with a version selector', (await p.$$eval('.modal select option', (a) => a.length)) === 3 && /Vanilla/.test(await p.$eval('.modal .chips', (e) => e.textContent)) && /Fabric/.test(await p.$eval('.modal .chips', (e) => e.textContent)));
+      await p.keyboard.press('Escape'); await p.waitForTimeout(100);
+      await p.click('.sq-btn[aria-label="Settings"]'); await p.waitForTimeout(150);
+      t('gear opens Settings', (await p.evaluate(() => location.hash)) === '#settings');
+      await p.evaluate(() => { location.hash = '#home'; }); await p.waitForTimeout(150);
       for (const id of ['versions', 'instances', 'mods', 'performance', 'skins', 'accounts', 'servers', 'crash', 'settings', 'about']) {
         await p.evaluate((i) => { location.hash = '#' + i; }, id); await p.waitForTimeout(150);
-        const cur = await p.$eval('#nav a[aria-current="page"]', (e) => e.getAttribute('href'));
-        t(`nav #${id} opens`, cur === '#' + id && (await p.$eval('#page', (e) => e.textContent.length)) > 20);
+        t(`#${id} page still opens`, (await p.$eval('#page', (e) => e.textContent.length)) > 20);
       }
       await p.evaluate(() => { location.hash = '#home'; }); await p.waitForTimeout(150);
       await p.click('.r-short[href="#mods"]'); await p.waitForTimeout(150);

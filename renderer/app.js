@@ -6,13 +6,13 @@ const NAV = [
   { id: 'versions', label: 'Versions', short: 'Versions', icon: 'versions', ready: true },
   { id: 'instances', label: 'Instances', short: 'Instances', icon: 'instances', ready: true },
   { id: 'mods', label: 'Mods', short: 'Mods', icon: 'mods' },
-  { id: 'performance', label: 'Performance', short: 'Speed', icon: 'speed', ready: true },
+  { id: 'performance', label: 'Performance', short: 'Speed', icon: 'speed', ready: true, hidden: true },
   { id: 'skins', label: 'Skins', short: 'Skins', icon: 'skins' },
-  { id: 'accounts', label: 'Accounts', short: 'Accounts', icon: 'accounts', ready: true },
-  { id: 'servers', label: 'Server Manager', short: 'Servers', icon: 'servers', ready: true },
-  { id: 'crash', label: 'Crash Analyzer', short: 'Crashes', icon: 'crash', ready: true },
-  { id: 'settings', label: 'Settings', short: 'Settings', icon: 'settings' },
-  { id: 'about', label: 'About Renzo Client', short: 'About', icon: 'about', ready: true },
+  { id: 'accounts', label: 'Accounts', short: 'Accounts', icon: 'accounts', ready: true, hidden: true },
+  { id: 'servers', label: 'Server Manager', short: 'Servers', icon: 'servers', ready: true, hidden: true },
+  { id: 'crash', label: 'Crash Analyzer', short: 'Crashes', icon: 'crash', ready: true, hidden: true },
+  { id: 'settings', label: 'Settings', short: 'Settings', icon: 'settings', hidden: true },
+  { id: 'about', label: 'About Renzo Client', short: 'About', icon: 'about', ready: true, hidden: true },
 ];
 
 const PHASE_OF = {};
@@ -437,10 +437,12 @@ function renderTopbar() {
 
 function renderNav(current) {
   document.getElementById('nav').replaceChildren(
-    ...NAV.map((n) => h('a', { href: `#${n.id}`, class: n.ready ? '' : 'soon', 'aria-current': n.id === current ? 'page' : false, title: n.label }, icon(n.icon), n.short)),
-    profileCard(),
+    h('div', { class: 'rail-top' }, chromeAvatarTile(), chromeHomeButton(current)),
+    ...NAV.filter((n) => !n.hidden && n.id !== 'home').map((n) => h('a', { href: `#${n.id}`, class: n.ready ? '' : 'soon', 'aria-current': n.id === current ? 'page' : false, title: n.label }, icon(n.icon), n.short)),
+    chromeBottom(current),
     h('div', { class: 'ver' }, state.info ? `v${state.info.version}` : ''),
   );
+  renderAcctPanel();
   const fv = document.getElementById('footver');
   if (fv) fv.textContent = state.info ? `v${state.info.version}` : '';
 }
