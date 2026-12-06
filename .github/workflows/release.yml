@@ -1,7 +1,7 @@
 # Builds Renzo Client installers on GitHub and publishes them to the PUBLIC releases repo.
 # Trigger: push a tag like v0.1.1 (the tag must match "version" in package.json), or run it by hand.
-# No setup needed: without RELEASES_TOKEN it publishes to THIS repo using the built-in token.
-# Optional: secret RELEASES_TOKEN (fine-grained token, "Contents: Read and write" on the releases repo only).
+# No setup needed: without RELEASES_REPO_TOKEN it publishes to THIS repo using the built-in token.
+# Optional: secret RELEASES_REPO_TOKEN (fine-grained token, "Contents: Read and write" on the releases repo only).
 # Optional: repository variable RELEASES_REPO (default: renzo-client_, same owner as this repo).
 name: release
 permissions:
@@ -59,8 +59,8 @@ jobs:
       - name: Build and publish
         shell: bash
         env:
-          GH_TOKEN: ${{ secrets.RELEASES_TOKEN || secrets.GITHUB_TOKEN }}
-          REPO_NAME: ${{ secrets.RELEASES_TOKEN && (vars.RELEASES_REPO || 'renzo-client_') || github.event.repository.name }}
+          GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN || secrets.GITHUB_TOKEN }}
+          REPO_NAME: ${{ secrets.RELEASES_REPO_TOKEN && (vars.RELEASES_REPO || 'renzo-client_') || github.event.repository.name }}
         run: |
           npx electron-builder ${{ matrix.targets }} --publish always \
             -c.publish.provider=github \
