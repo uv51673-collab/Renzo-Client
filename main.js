@@ -15,6 +15,8 @@ const launch = require('./launch');
 const { createModrinth } = require('./modrinth');
 const modrinthIpc = require('./modrinth-ipc');
 const instances = require('./instances-ipc');
+const instanceFiles = require('./instance-files');
+const frostMod = require('./frost-mod');
 const crash = require('./crash');
 const serversIpc = require('./servers-ipc');
 const perfIpc = require('./performance-ipc');
@@ -297,9 +299,13 @@ ipcMain.handle('game:launch', async (e, id, profileId, loader = 'vanilla', modpa
     const gameDir = modpack ? modpack.gameDirPath : path.join(app.getPath('userData'), 'instances', `${loader}-${safe}`);
     await instances.touch(gameDir, { mc: id, loader });   // remembers which version/loader this folder is for
     if (!modpack) {
+      try {   // Fabric launch: put the Renzo mod (Right Shift menu) and Fabric API into the instance. Never blocks the launch.
+        const fm = await frostMod.prepare({ gameDir, mc: id, loader, appDir: __dirname, getMr, getJob: () => job, setJob: (j) => { job = j; }, logLine });
+        logLine(`frost mod: ${JSON.stringify(fm)}`);
+      } catch (modErr) { logLine(`frost mod: ${describeError(modErr)}`); }
       try {
         await require('./ingame-skin').prepare({
-          gameDir, mc: id, loader, profile, skinDir: path.join(app.getPath('userData'), 'skins'), userData: app.getPath('userData'),
+          gameDir, mc: id, loader, profile, skinDir: path.join(app.getPath('userData'), 'skins'), userData: app.getPath('userData'), auto: true,
           dialog, parent: BrowserWindow.fromWebContents(e.sender), getMr, getJob: () => job, setJob: (j) => { job = j; }, logLine,
         });
       } catch (skinErr) { logLine(`in-game skin: ${describeError(skinErr)}`); }
@@ -327,6 +333,12 @@ instances.register({
   instancesRoot: () => path.join(app.getPath('userData'), 'instances'),
   backupsRoot: () => path.join(app.getPath('userData'), 'backups'),
   getJob: () => job, setJob: (j) => { job = j; }, isGameRunning: () => runner.running,
+});
+
+instanceFiles.register({
+  ipcMain, dialog, BrowserWindow, shell, logLine, describeError,
+  instancesRoot: () => path.join(app.getPath('userData'), 'instances'),
+  isGameRunning: () => runner.running,
 });
 
 perfIpc.register({

@@ -160,6 +160,7 @@ function instCard(it) {
     h('small', { class: 'muted' }, `${it.lastPlayed ? `Last played ${instDay(it.lastPlayed)}` : 'Never played'}${size ? ` · ${size}` : ''}`),
     h('div', { class: 'actions' },
       h('button', { class: 'btn primary', disabled: !it.installed || selected, onclick: () => instUse(it) }, selected ? 'In use' : 'Use'),
+      h('button', { class: 'btn', onclick: () => ipOpen(it.key) }, 'Details'),
       h('button', { class: 'btn', onclick: async () => { const r = await window.frost.instances.open(it.key); if (!r.ok) toast(r.error); } }, 'Open folder'),
       size ? null : h('button', { class: 'btn', disabled: !it.hasFolder, onclick: () => instShowSize(it.key) }, 'Show size')),
     h('div', { class: 'actions' },
@@ -169,6 +170,7 @@ function instCard(it) {
 }
 
 function instancesPage() {
+  if (ip.key) { const cur = (inst.list || []).find((x) => x.key === ip.key); if (cur) return instancePage(cur); if (inst.list) ip.key = null; }
   if (!inst.list && !inst.loading && !inst.error) setTimeout(instLoad, 0);
   const head = [h('h1', {}, 'Instances'), h('p', { class: 'sub' }, 'Each Minecraft version and loader has its own folder with its own worlds, mods, packs and settings. Back them up before big changes.')];
   if (inst.error) return h('div', {}, ...head, h('div', { class: 'note error' }, `Could not read instances: ${inst.error}`, h('div', {}, h('button', { class: 'btn', onclick: instLoad }, 'Try again'))));

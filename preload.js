@@ -31,6 +31,15 @@ contextBridge.exposeInMainWorld('frost', {
     openLogs: call('crash:openLogs'),
   },
   playtime: { get: call('playtime:get') },
+  instfiles: {
+    content: call('instfiles:content'),
+    toggle: call('instfiles:toggle'),
+    remove: call('instfiles:remove'),
+    worlds: call('instfiles:worlds'),
+    screenshots: call('instfiles:screenshots'),
+    files: call('instfiles:files'),
+    openFolder: call('instfiles:openFolder'),
+  },
   instances: {
     list: call('instances:list'),
     size: call('instances:size'),

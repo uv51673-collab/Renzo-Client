@@ -5,6 +5,7 @@
 
 // Release notes shown in "What's new". Update this list when you publish a new version.
 const RENZO_NOTES = [
+  { version: '0.1.2', title: 'Renzo Client v0.1.2', text: 'Fabric launches now install the Renzo mod (Right Shift menu) and Fabric API automatically. New instance page with Content, Worlds, Gallery and Files tabs.' },
   { version: '0.1.1', title: 'Renzo Client v0.1.1', text: 'New account panel on the avatar, a skin card on Home, icon-only Home button, and New instance and Settings buttons at the bottom of the sidebar.' },
   { version: '0.1.0', title: 'Renzo Client', text: 'Auto-updates, one-click Modrinth modpack install, and Fabric API plus the Renzo mod set up when you launch with Fabric.' },
 ];
