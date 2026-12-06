@@ -41,7 +41,7 @@
         "AppImage"
       ],
       "category": "Game",
-      "icon": "assets/icon.png",
+      "icon": "build/icons",
       "synopsis": "Minecraft Java Edition launcher",
       "description": "Renzo Client is a lightweight Minecraft Java Edition launcher.",
       "artifactName": "RenzoClient.${ext}"
