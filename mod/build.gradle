@@ -3,6 +3,8 @@ plugins {
 }
 
 version = project.mod_version
+// The jar only loads on the exact Minecraft version it was compiled for (CI passes -Pminecraft_version=... for each one).
+ext.mcDep = project.hasProperty('mc_dep') ? project.property('mc_dep') : project.minecraft_version
 group = 'frostclient'
 base { archivesName = 'frost-nametag' }
 
@@ -17,7 +19,8 @@ dependencies {
 
 processResources {
     inputs.property 'version', project.version
-    filesMatching('fabric.mod.json') { expand 'version': project.version }
+    inputs.property 'mcdep', mcDep
+    filesMatching('fabric.mod.json') { expand 'version': project.version, 'mcdep': mcDep }
 }
 
 tasks.withType(JavaCompile).configureEach { it.options.release = 21 }

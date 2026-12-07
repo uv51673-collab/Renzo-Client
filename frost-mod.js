@@ -19,12 +19,19 @@ const sha256 = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
 const verOf = (name) => { const m = MOD_FILE_RE.exec(name); return m ? m[1].split('.').map(Number) : null; };
 function cmpVer(a, b) { for (let i = 0; i < 4; i++) { const d = (a[i] || 0) - (b[i] || 0); if (d) return d; } return 0; }
 
-async function readBundle(appDir) {
+const validEntry = (e) => e && typeof e.jar === 'string' && MOD_FILE_RE.test(e.jar) && /^[0-9a-f]{64}$/.test(String(e.sha256 || ''))
+  && Array.isArray(e.mc) && e.mc.length > 0 && e.mc.every((v) => typeof v === 'string' && MC_RE.test(v));
+
+// The manifest is { jars: [ { jar, sha256, mc: [...] }, ... ] } (one jar per Minecraft version) or the older single { jar, sha256, mc }.
+// With a Minecraft version given, the jar built for exactly that version is chosen; without one, the first entry is used.
+async function readBundle(appDir, mc) {
   const dir = path.join(appDir, 'assets', 'mods');
-  let man;
-  try { man = JSON.parse(await fsp.readFile(path.join(dir, 'frost-mod.json'), 'utf8')); } catch { return null; }
-  if (!man || typeof man.jar !== 'string' || !MOD_FILE_RE.test(man.jar) || !/^[0-9a-f]{64}$/.test(String(man.sha256 || ''))) return { error: 'frost-mod.json is not valid.' };
-  if (!Array.isArray(man.mc) || !man.mc.length || !man.mc.every((v) => typeof v === 'string' && MC_RE.test(v))) return { error: 'frost-mod.json has no valid Minecraft versions.' };
+  let raw;
+  try { raw = JSON.parse(await fsp.readFile(path.join(dir, 'frost-mod.json'), 'utf8')); } catch { return null; }
+  const list = raw && Array.isArray(raw.jars) ? raw.jars : [raw];
+  if (!list.length || !list.every(validEntry)) return { error: 'frost-mod.json is not valid.' };
+  const man = mc === undefined ? list[0] : list.find((e) => e.mc.includes(mc));
+  if (!man) return { none: true, available: [...new Set(list.flatMap((e) => e.mc))] };
   let buf;
   try { buf = await fsp.readFile(path.join(dir, man.jar)); } catch { return { error: `The bundled mod file ${man.jar} is missing.` }; }
   if (sha256(buf) !== man.sha256) return { error: 'The bundled mod file does not match its checksum, so it was not used.' };
@@ -71,10 +78,10 @@ async function ensureFabricApi(d) {
 async function prepare(d) {
   const log = (m) => { try { d.logLine && d.logLine(`frost mod: ${m}`); } catch { /* logging must never fail the launch */ } };
   if (d.loader !== 'fabric') return { skipped: 'vanilla' };
-  const bundle = await readBundle(d.appDir);
+  const bundle = await readBundle(d.appDir, d.mc);
   if (!bundle) return { skipped: 'no-bundle' };
   if (bundle.error) { log(bundle.error); return { skipped: 'bad-bundle' }; }
-  if (!bundle.man.mc.includes(d.mc)) { log(`the bundled mod is for Minecraft ${bundle.man.mc.join(', ')}, not ${d.mc}; not added.`); return { skipped: 'other-version' }; }
+  if (bundle.none) { log(`no Renzo mod is bundled for Minecraft ${d.mc} (available: ${bundle.available.join(', ')}); not added.`); return { skipped: 'other-version' }; }
   let jar;
   try { jar = await syncJar(bundle, d.gameDir); } catch (err) { log(`could not add the mod: ${err.message}`); return { skipped: 'copy-failed' }; }
   if (jar.state === 'installed') log(`added ${jar.name}${jar.replaced && jar.replaced.length ? ` (replaced ${jar.replaced.join(', ')})` : ''}.`);

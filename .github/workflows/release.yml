@@ -45,14 +45,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 9.2.0
-      - name: Build the Renzo mod and bundle it into the launcher
+      - name: Build the Renzo mod for each Minecraft version and bundle the jars into the launcher
         shell: bash
-        run: |
-          gradle -p mod build --no-daemon
-          MC=$(grep '^minecraft_version=' mod/gradle.properties | cut -d= -f2)
-          JAR=$(ls mod/build/libs/frost-nametag-*.jar | grep -v -e '-sources' -e '-dev' | head -n1)
-          echo "Bundling $JAR for Minecraft $MC"
-          python tools/bundle-frost-mod.py "$JAR" --mc "$MC"
+        run: bash tools/build-mods.sh 1.21.11 1.21.10 1.21.9
       - name: Unit tests (Linux only; tests use POSIX paths)
         if: runner.os == 'Linux'
         run: npm test
