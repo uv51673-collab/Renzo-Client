@@ -162,7 +162,7 @@ function chromeSkinCard() {
     body = [h('p', { class: 'r-empty' }, 'Create an account to set a skin.'), h('button', { class: 'r-wide', onclick: addProfile }, 'Create account')];
   } else {
     const skin = skinFor(cur);
-    const p3d = Player3D.build({ skin, model: cur.model, angle: state.angle });
+    const p3d = Player3D.build({ skin, model: cur.model, angle: state.angle, cape: capeFor(cur) });
     const stage = h('div', { class: 'p3d-wrap skin-stage', tabindex: '0', role: 'img', 'aria-label': `3D preview of ${cur.name}` }, p3d.el, h('span', { class: 'plate' }));
     makeDraggable(stage, p3d);
     body = [

@@ -20,4 +20,22 @@ const larm=p.el.children[0].children[3]; const tex=larm.children[0].children[0];
 p=window.Player3D.build({skin:skin64,model:'classic',angle:0}); const front=p.el.children[0].children[0].children[0]; const ft=front.children[0];
 t('head front face samples (8,8) of the sheet',ft.style.backgroundPosition==='calc(var(--px) * -8) calc(var(--px) * -8)');
 p.setAngle(45); t('setAngle updates transform',p.el.children[0].style.transform==='rotateX(-8deg) rotateY(45deg)');
+
+p=window.Player3D.build({skin:skin64,model:'classic',angle:0,cape:{url:'data:c',w:64,h:96,frames:3,ms:100}});
+const pl=p.el.children[0]; const capeEl=pl.children[pl.children.length-1];
+t('cape adds one 6-face part behind the body',capeEl.className==='part cape'&&capeEl.children.length===6&&faces(p.el)===72+6);
+const cback=capeEl.children[1].children[0];
+t('cape outer side samples (1,1) of the first frame',cback.style.backgroundPosition==='calc(var(--px) * -1) calc(var(--px) * -1)'&&cback.style.backgroundSize==='calc(var(--px) * 64) calc(var(--px) * 96)');
+p.stop();
+p=window.Player3D.build({skin:null,model:'classic',angle:0}); t('no cape: nothing extra',faces(p.el)===36&&p.el.children[0].children.every(c=>c.className!=='part cape'));
+// animation tick
+{ const real=global.setInterval; let tick=null,ms=null; global.setInterval=(f,m)=>{tick=f;ms=m;return 7;}; global.clearInterval=()=>{};
+  p=window.Player3D.build({skin:skin64,model:'classic',angle:0,cape:{url:'data:c',w:64,h:96,frames:3,ms:50}});
+  const c2=p.el.children[0].children.at(-1).children[1].children[0]; const pos=()=>c2.style.backgroundPosition;
+  t('animated cape: timer uses the chosen frame time',ms===50);
+  tick(); t('tick 1 shows frame 2 (y = -(1+32))',pos()==='calc(var(--px) * -1) calc(var(--px) * -33)',pos());
+  tick(); t('tick 2 shows frame 3 (y = -(1+64))',pos()==='calc(var(--px) * -1) calc(var(--px) * -65)',pos());
+  tick(); t('tick 3 loops back to frame 1',pos()==='calc(var(--px) * -1) calc(var(--px) * -1)',pos());
+  global.setInterval=real; p.stop();
+  global.setInterval=(f)=>{tick=f;return 1;}; tick=null; p=window.Player3D.build({skin:skin64,model:'classic',angle:0,cape:{url:'data:c',w:64,h:32,frames:1,ms:50}}); t('static cape: no timer at all',tick===null); global.setInterval=real; }
 console.log(`${ok} passed, ${bad} failed`);process.exit(bad?1:0);

@@ -113,6 +113,12 @@ contextBridge.exposeInMainWorld('frost', {
     setModel: call('profiles:setModel'),
     remove: call('profiles:remove'),
   },
+  capes: {
+    import: call('capes:import'),
+    remove: call('capes:remove'),
+    setSpeed: call('capes:setSpeed'),
+    data: call('capes:data'),
+  },
   skins: {
     import: call('skins:import'),
     remove: call('skins:remove'),

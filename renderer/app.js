@@ -103,6 +103,7 @@ const state = {
   profiles: [],
   selectedProfileId: null,
   skinCache: {},
+  capeCache: {},
   angle: -28,
   java: { runtimes: null, loading: false, error: null, problems: [] },
   need: null,
@@ -168,10 +169,16 @@ async function loadSkins() {
       const r = await window.frost.skins.data(p.id);
       if (r.ok) state.skinCache[r.file] = { url: r.url, w: r.w, h: r.h };
     }
+    if (p.cape && !state.capeCache[p.cape.file]) {
+      const r = await window.frost.capes.data(p.id);
+      if (r.ok) state.capeCache[r.file] = { url: r.url, w: r.w, h: r.h, frames: r.frames, ms: r.ms };
+    }
   }
 }
 const currentProfile = () => state.profiles.find((p) => p.id === state.selectedProfileId) || null;
 const skinFor = (p) => (p && p.skin && state.skinCache[p.skin.file]) || null;
+// The cape's frame time comes from the profile (it can change without the image changing); the image data is cached by file.
+const capeFor = (p) => { const c = p && p.cape && state.capeCache[p.cape.file]; return c ? { ...c, ms: p.cape.ms } : null; };
 
 async function act(promise, okMsg) {
   const r = await promise;
@@ -227,6 +234,7 @@ async function renameProfile(p) {
 const deleteProfile = (p) => act(window.frost.profiles.remove(p.id), `Profile ${p.name} deleted.`);
 const selectProfile = (id) => act(window.frost.profiles.select(id));
 const importSkin = (p) => act(window.frost.skins.import(p.id), 'Skin saved.');
+const importCape = (p) => act(window.frost.capes.import(p.id), 'Cape saved.');
 
 /* ---------- Java and memory ---------- */
 async function loadSettings() { const s = await window.frost.settings.get(); state.settings = s && s.limits ? s : null; }
@@ -652,6 +660,22 @@ function makeDraggable(wrap, p3d) {
   wrap.addEventListener('pointercancel', end);
 }
 
+const CAPE_SPEEDS = [['Slow', 200], ['Normal', 100], ['Fast', 50]];
+function capePanel(cur, cape) {
+  const info = !cur.cape ? 'No cape yet. Use a PNG sheet: one 64x32 frame is a normal cape, several frames stacked top to bottom make an animated cape.'
+    : cur.cape.frames > 1 ? `Animated cape · ${cur.cape.frames} frames · ${cur.cape.w}x${cur.cape.h} PNG` : `Static cape · ${cur.cape.w}x${cur.cape.h} PNG`;
+  const speed = cur.cape && cur.cape.frames > 1
+    ? h('div', { class: 'chips', role: 'group', 'aria-label': 'Animation speed' }, ...CAPE_SPEEDS.map(([label, ms]) => h('button', { class: 'chip', 'aria-pressed': String(cur.cape.ms === ms), onclick: () => act(window.frost.capes.setSpeed(cur.id, ms)) }, label)))
+    : null;
+  return h('div', { class: 'cape-panel', id: 'cape-panel' },
+    h('div', { class: 'toolbar center' },
+      h('button', { class: 'btn', onclick: () => importCape(cur) }, cur.cape ? 'Replace cape' : 'Import cape (PNG)'),
+      cur.cape ? h('button', { class: 'btn', onclick: () => act(window.frost.capes.remove(cur.id), 'Cape removed.') }, 'Remove cape') : null,
+      speed),
+    h('p', { class: 'footer-note center' }, info),
+    cape && cape.frames > 1 ? h('p', { class: 'footer-note center' }, 'In the game the first frame is shown for now. Seeing the animation inside Minecraft needs the Renzo mod update.') : null);
+}
+
 function skinsView() {
   const cur = currentProfile();
   if (!cur) {
@@ -664,7 +688,8 @@ function skinsView() {
     ...state.profiles.map((p) => h('button', { class: 'prof-row', 'aria-pressed': String(p.id === cur.id), onclick: () => selectProfile(p.id) }, h('b', {}, p.name), h('small', {}, p.skin ? 'Skin set' : 'No skin'))),
     h('button', { class: 'btn', onclick: addProfile }, icon('plus'), 'New profile'));
 
-  const p3d = Player3D.build({ skin, model: cur.model, angle: state.angle });
+  const cape = capeFor(cur);
+  const p3d = Player3D.build({ skin, model: cur.model, angle: state.angle, cape });
   const wrap = h('div', { class: 'p3d-wrap big', tabindex: '0', role: 'img', 'aria-label': `3D preview of ${cur.name}. Drag or use the arrow keys to rotate.` }, p3d.el, h('span', { class: 'plate wide' }));
   makeDraggable(wrap, p3d);
   wrap.addEventListener('keydown', (e) => {
@@ -681,6 +706,7 @@ function skinsView() {
       h('button', { class: 'btn primary', onclick: () => importSkin(cur) }, cur.skin ? 'Replace skin' : 'Import skin (PNG)'),
       cur.skin ? h('button', { class: 'btn', onclick: () => act(window.frost.skins.remove(cur.id), 'Skin removed.') }, 'Remove skin') : null,
       h('div', { class: 'chips' }, modelChip('classic', 'Classic arms'), modelChip('slim', 'Slim arms'))),
+    capePanel(cur, cape),
     h('p', { class: 'footer-note center' }, 'Drag to rotate, or use the arrow keys. This preview shows only in Renzo Client. Showing the skin inside Minecraft needs a skin mod, planned for Phase 5.'),
   );
   return h('div', { class: 'skins-grid' }, list, preview);

@@ -254,3 +254,7 @@ body { background: radial-gradient(1200px 600px at 70% -10%, #0e1f4f 0%, var(--i
 .ip-menu-item:hover { background: var(--panel-2); }
 .ip-menu-item.danger { color: #ff8a8a; }
 .ip-stats .ip-stat:nth-child(3) { border-right: 0; }
+
+/* Cape panel (Skins page) */
+.cape-panel { margin-top: 10px; display: grid; gap: 6px; justify-items: center; }
+.cape-panel .toolbar { flex-wrap: wrap; justify-content: center; }

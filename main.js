@@ -305,7 +305,8 @@ ipcMain.handle('game:launch', async (e, id, profileId, loader = 'vanilla', modpa
       } catch (modErr) { logLine(`frost mod: ${describeError(modErr)}`); }
       try {
         await require('./ingame-skin').prepare({
-          gameDir, mc: id, loader, profile, skinDir: path.join(app.getPath('userData'), 'skins'), userData: app.getPath('userData'), auto: true,
+          gameDir, mc: id, loader, profile, skinDir: path.join(app.getPath('userData'), 'skins'), capeDir: path.join(app.getPath('userData'), 'capes'),
+          cropFrame: async (buf, w, hgt) => require('electron').nativeImage.createFromBuffer(buf).crop({ x: 0, y: 0, width: w, height: hgt }).toPNG(), userData: app.getPath('userData'), auto: true,
           dialog, parent: BrowserWindow.fromWebContents(e.sender), getMr, getJob: () => job, setJob: (j) => { job = j; }, logLine,
         });
       } catch (skinErr) { logLine(`in-game skin: ${describeError(skinErr)}`); }

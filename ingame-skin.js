@@ -3,6 +3,7 @@
 // Runs right before the game starts. It never touches the network itself: installing the mod goes through the
 // launcher's own Modrinth plan/install code (checksum verified), and only after the user says yes.
 //  - the skin PNG is copied to <instance>/CustomSkinLoader/LocalSkin/skins/<profile name>.png  (CustomSkinLoader's documented local folder)
+//  - the cape (if any) goes to .../LocalSkin/capes/<profile name>.png the same way
 //  - the mod's own config file is never created or rewritten, except: if it already exists and lists "LocalSkin" below
 //    online sources, that one entry is moved to the top (a backup is kept) so a same-named online account cannot win.
 const fs = require('fs');
@@ -69,6 +70,31 @@ async function syncSkin(d, gameDir, profile) {
   return { ok: true, message: `Skin copied for ${profile.name}.` };
 }
 
+// Cape: CustomSkinLoader reads LocalSkin/capes/<name>.png and cannot animate, so an animated sheet is cut down to its first frame
+// (d.cropFrame(buf, width, height) -> PNG buffer). The Renzo mod can show the animation separately.
+async function syncCape(d, gameDir, profile) {
+  const cape = profile.cape;
+  if (!NAME_RE.test(profile.name)) return { ok: false, message: 'Profile name is not valid for a cape file.' };
+  if (!SKIN_FILE_RE.test(cape.file) || !d.capeDir) return { ok: false, message: 'Cape file name is not valid.' };
+  let buf = await fsp.readFile(path.join(d.capeDir, cape.file));
+  if (cape.frames > 1) {
+    if (typeof d.cropFrame !== 'function') return { ok: false, message: 'Cannot cut the first frame out of the animated cape here.' };
+    buf = await d.cropFrame(buf, cape.w, Math.floor(cape.w / 2));
+  }
+  const base = path.join(gameDir, 'CustomSkinLoader');
+  const dest = path.join(base, 'LocalSkin', 'capes', `${profile.name}.png`);
+  const recFile = path.join(base, '.frost-skins.json');
+  const rec = await readJson(recFile, {});
+  const key = `cape:${profile.name}`;
+  let current = null; try { current = await fsp.readFile(dest); } catch (_) { /* not there yet */ }
+  if (current && sha(current) === sha(buf)) return { ok: true, message: 'Cape already in place.' };
+  if (current && rec[key] !== sha(current)) return { ok: false, message: `A different cape file named ${profile.name}.png is already in the instance (not made by Renzo Client), so it was left alone.` };
+  await writeAtomic(dest, buf);
+  rec[key] = sha(buf);
+  await writeAtomic(recFile, JSON.stringify(rec, null, 2));
+  return { ok: true, message: `Cape copied for ${profile.name}${cape.frames > 1 ? ' (first frame)' : ''}.` };
+}
+
 async function putLocalFirst(gameDir) {
   const file = path.join(gameDir, 'CustomSkinLoader', 'CustomSkinLoader.json');
   let text; try { text = await fsp.readFile(file, 'utf8'); } catch (_) { return null; }   // the mod creates it on its first start
@@ -87,7 +113,7 @@ async function putLocalFirst(gameDir) {
 async function prepare(d) {
   const log = (m) => d.logLine && d.logLine(`in-game skin: ${m}`);
   if (d.loader !== 'fabric') return { skipped: 'vanilla' };                  // CustomSkinLoader needs a mod loader
-  if (!d.profile || !d.profile.skin) return { skipped: 'no-skin' };
+  if (!d.profile || (!d.profile.skin && !d.profile.cape)) return { skipped: 'no-skin' };
   const prefFile = path.join(d.userData, 'ingame-skin.json');
   const prefs = await readJson(prefFile, {});
   const mr = d.getMr();
@@ -109,9 +135,14 @@ async function prepare(d) {
   if (auto && csl && !tried[d.gameDir]) { try { await writeAtomic(prefFile, JSON.stringify({ ...prefs, autoTried: { ...tried, [d.gameDir]: new Date().toISOString() } })); } catch { /* retried next launch */ } }
   if (!csl) return { skipped: 'no-mod' };
   if (!csl.enabled) { log('CustomSkinLoader is switched off in this instance, skin not copied'); return { skipped: 'mod-disabled' }; }
-  try { const r = await syncSkin(d, d.gameDir, d.profile); log(r.message); if (!r.ok) return { ok: false, message: r.message }; } catch (err) { log(`copy failed: ${err.message}`); return { ok: false, message: err.message }; }
+  if (d.profile.skin) {
+    try { const r = await syncSkin(d, d.gameDir, d.profile); log(r.message); if (!r.ok) return { ok: false, message: r.message }; } catch (err) { log(`copy failed: ${err.message}`); return { ok: false, message: err.message }; }
+  }
+  if (d.profile.cape) {
+    try { const r = await syncCape(d, d.gameDir, d.profile); log(r.message); } catch (err) { log(`cape copy failed: ${err.message}`); }
+  }
   try { const m = await putLocalFirst(d.gameDir); if (m) log(m); } catch (err) { log(`config order not changed: ${err.message}`); }
   return { ok: true };
 }
 
-module.exports = { prepare, CSL_PROJECT_ID, syncSkin, putLocalFirst };
+module.exports = { prepare, CSL_PROJECT_ID, syncSkin, syncCape, putLocalFirst };

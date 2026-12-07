@@ -37,6 +37,22 @@ const mk=(name,opts={})=>{
  c=mk('cant',{plan:{id:'p',canInstall:false,items:[],unresolved:[{reason:'No version for Minecraft 1.21.11 with Fabric.'}],conflicts:[]}}); r=await S.prepare(c.d); t('no compatible version: honest message, game still starts',c.state.installs===0&&/No version for Minecraft/.test(c.state.warn.detail)&&r.skipped==='no-mod');
  c=mk('busy'); c.state.job={id:'x'}; r=await S.prepare(c.d); t('another install running: skin mod not installed, message shown',c.state.installs===0&&/Another installation/.test(c.state.warn.detail));
  c=mk('badname',{mods:[{filename:'customskinloader-1.jar',enabled:true}]}); c.d.profile.name='../evil'; r=await S.prepare(c.d); t('unsafe profile name never becomes a path',r.ok===false&&!fs.existsSync(path.join(c.d.gameDir,'CustomSkinLoader')));
+ // capes
+ const capeDir=path.join(base,'capes'); fs.mkdirSync(capeDir); fs.writeFileSync(path.join(capeDir,'c1.png'),png('cape1')); fs.writeFileSync(path.join(capeDir,'anim.png'),png('animsheet'));
+ const csl=[{filename:'CustomSkinLoader_Fabric-14.27.jar',enabled:true,projectId:S.CSL_PROJECT_ID}];
+ const capeDest=(c)=>path.join(c.d.gameDir,'CustomSkinLoader','LocalSkin','capes','Anmol_P.png');
+ c=mk('cape1',{mods:csl}); c.d.capeDir=capeDir; c.d.profile.cape={file:'c1.png',w:64,h:32,frames:1,ms:100}; r=await S.prepare(c.d);
+ t('static cape: copied to LocalSkin/capes/<name>.png next to the skin',r.ok&&fs.readFileSync(capeDest(c)).equals(png('cape1'))&&fs.existsSync(c.dest));
+ r=await S.prepare(c.d); t('cape unchanged on the next launch: not rewritten',c.state.logs.some(l=>/Cape already in place/.test(l)));
+ c=mk('cape2',{mods:csl}); c.d.capeDir=capeDir; c.d.profile.cape={file:'anim.png',w:64,h:96,frames:3,ms:100}; let crop=null; c.d.cropFrame=async(b,w,h)=>{crop=[b.length,w,h]; return png('first-frame');};
+ r=await S.prepare(c.d); t('animated cape: only the first frame (64x32) is copied for CustomSkinLoader',r.ok&&crop&&crop[1]===64&&crop[2]===32&&fs.readFileSync(capeDest(c)).equals(png('first-frame'))&&c.state.logs.some(l=>/first frame/.test(l)));
+ c=mk('cape3',{mods:csl}); c.d.capeDir=capeDir; c.d.profile.cape={file:'anim.png',w:64,h:96,frames:3,ms:100}; r=await S.prepare(c.d);
+ t('animated cape without a cropper: skin still works, cape skipped with a log line',r.ok&&fs.existsSync(c.dest)&&!fs.existsSync(capeDest(c))&&c.state.logs.some(l=>/cape copy|Cannot cut/.test(l)));
+ c=mk('cape4',{mods:csl}); c.d.capeDir=capeDir; c.d.profile.skin=null; c.d.profile.cape={file:'c1.png',w:64,h:32,frames:1,ms:100}; r=await S.prepare(c.d);
+ t('cape without a skin: still copied',r.ok&&fs.existsSync(capeDest(c))&&!fs.existsSync(c.dest));
+ c=mk('cape5',{mods:csl}); c.d.capeDir=capeDir; c.d.profile.cape={file:'c1.png',w:64,h:32,frames:1,ms:100}; fs.mkdirSync(path.dirname(capeDest(c)),{recursive:true}); fs.writeFileSync(capeDest(c),png('foreign'));
+ await S.prepare(c.d); t("someone else's cape file with the same name is left alone",fs.readFileSync(capeDest(c)).equals(png('foreign')));
+ c=mk('cape6',{mods:csl}); c.d.capeDir=capeDir; c.d.profile.cape={file:'../x.png',w:64,h:32,frames:1,ms:100}; await S.prepare(c.d); t('unsafe cape file name is never read',!fs.existsSync(capeDest(c)));
  // config order
  c=mk('cfg',{mods:[{filename:'CustomSkinLoader_Fabric-14.27.jar',enabled:true,projectId:S.CSL_PROJECT_ID}]});
  const cfgFile=path.join(c.d.gameDir,'CustomSkinLoader','CustomSkinLoader.json'); fs.mkdirSync(path.dirname(cfgFile),{recursive:true});

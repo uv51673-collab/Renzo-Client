@@ -77,7 +77,31 @@
     return part;
   }
 
-  // opts: { skin: {url, w, h} | null, model: 'classic' | 'slim', angle: degrees }
+  // Cape: a 10x16x1 box behind the body. Its outer side is the (1,1) 10x16 area of the 64x32 cape sheet. An animated cape is
+  // several 64x32 frames stacked top to bottom; each tick moves the background up by one frame.
+  function buildCape(cape) {
+    const fh = 32;                                // one frame is 64x32 in the units of the sheet (HD sheets scale via background-size)
+    const total = fh * cape.frames;
+    const root = document.createElement('div');
+    root.className = 'part cape';
+    root.style.left = px(3);
+    root.style.top = px(8);
+    root.style.width = px(10);
+    root.style.height = px(16);
+    root.style.transformOrigin = '50% 0';
+    root.style.transform = `translateZ(${px(-2.5)}) rotateX(6deg)`;
+    const faces = [];
+    for (const name of FACES) {
+      const rect = rects(0, 0, 10, 16, 1)[name === 'back' ? 'front' : name === 'front' ? 'back' : name];
+      const face = buildFace(name, 10, 16, 1, rect, { url: cape.url, w: 64, h: total }, false);
+      if (face.children[0]) faces.push({ tex: face.children[0], x: rect[0], y: rect[1] });
+      root.append(face);
+    }
+    const show = (i) => { for (const f of faces) f.tex.style.backgroundPosition = `${px(-f.x)} ${px(-(f.y + i * fh))}`; };
+    return { el: root, show, frames: cape.frames };
+  }
+
+  // opts: { skin: {url, w, h} | null, model: 'classic' | 'slim', angle: degrees, cape?: {url, w, h, frames, ms} }
   function build(opts) {
     const skin = opts.skin || null;
     const slim = opts.model === 'slim';
@@ -93,8 +117,22 @@
         if (def.overAlways || skin.h === 64) player.append(buildPart(def, skin, slim, true));
       }
     }
+    let timer = null;
+    if (opts.cape && opts.cape.url && opts.cape.frames >= 1) {
+      const c = buildCape(opts.cape);
+      player.append(c.el);
+      c.show(0);
+      const reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (c.frames > 1 && !reduce && typeof setInterval === 'function') {
+        let i = 0;
+        timer = setInterval(() => {
+          if (view.isConnected === false) { clearInterval(timer); timer = null; return; }   // the page was re-rendered: stop
+          i = (i + 1) % c.frames; c.show(i);
+        }, Math.min(1000, Math.max(40, opts.cape.ms || 100)));
+      }
+    }
     view.append(player);
-    return { el: view, setAngle };
+    return { el: view, setAngle, stop: () => { if (timer) { clearInterval(timer); timer = null; } } };
   }
 
   window.Player3D = { build };
