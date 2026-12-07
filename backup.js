@@ -138,6 +138,8 @@ async function createBackup({ instDir, categories, outFile, meta = {}, signal = 
     await fsp.rename(tmp, outFile);
   } catch (err) {
     out.destroy();
+    // wait until the stream has really closed: a file whose open was still pending would otherwise appear after the delete below
+    await new Promise((res) => { if (out.closed) res(); else { out.once('close', res); setTimeout(res, 3000).unref(); } });
     await fsp.rm(tmp, { force: true });
     if (signal.aborted || err instanceof Cancelled) throw new Cancelled('Cancelled');
     throw err;
