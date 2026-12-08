@@ -77,6 +77,12 @@ function renzoImg(file, cls, w, h2) {
   return i;
 }
 
+function homeGreeting(prof) {
+  const hr = new Date().getHours();
+  const part = hr < 5 ? 'Late night session' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+  return `${part}, ${prof ? prof.name : 'player'}`;
+}
+
 function renzoHome() {
   const sel = store.selectedVersion;
   const prof = currentProfile();
@@ -96,6 +102,7 @@ function renzoHome() {
     renzoImg('hero.webp', 'r-hero-img', 1031, 266),
     h('div', { class: 'r-hero-shade' }),
     h('div', { class: 'r-hero-body' },
+      h('div', { class: 'r-hero-hello' }, homeGreeting(prof)),
       h('div', { class: 'r-hero-title' }, h('span', {}, 'Renzo'), ' ', h('em', {}, 'Client')),
       h('div', { class: 'r-hero-sub' }, sub),
       h('div', { class: 'r-hero-row' },
@@ -104,6 +111,7 @@ function renzoHome() {
         h('span', { class: 'r-pill static' }, icon('package'), sel ? loaderLabel(sel) : 'Vanilla'),
         h('span', { class: `r-pill static ${javaStatus().kind}` }, icon('cpu'), javaStatus().text),
       ),
+      h('a', { class: 'r-manage', href: '#mods' }, icon('package'), 'Manage mods & packs'),
     ),
   );
 
@@ -183,8 +191,9 @@ function renzoHome() {
       h('h2', {}, icon('instances'), 'Your library'),
       h('div', { class: 'r-stats' }, stat('worlds', 'worlds', 'Worlds'), stat('mods', 'mods', 'Mods'), stat('resourcepacks', 'resourcepacks', 'Resource packs'), stat('shaders', 'shaders', 'Shaders'))));
 
+  const searchBar = h('button', { class: 'r-search', onclick: () => paletteOpen(), 'aria-label': 'Search or jump to' }, icon('search'), h('span', {}, 'Search or jump to...'), h('kbd', {}, 'Ctrl K'));
   return h('div', { class: 'r-home' },
-    h('div', { class: 'r-main' }, hero, installPanel(), gamePanel(), cont, h('div', { class: 'r-two' }, quick, setup)),
+    h('div', { class: 'r-main' }, searchBar, hero, installPanel(), gamePanel(), cont, h('div', { class: 'r-two' }, quick, setup)),
     h('div', { class: 'r-side' }, news, servers, playtimeCard, library),
   );
 }

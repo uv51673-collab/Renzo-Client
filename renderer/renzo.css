@@ -258,3 +258,25 @@ body { background: radial-gradient(1200px 600px at 70% -10%, #0e1f4f 0%, var(--i
 /* Cape panel (Skins page) */
 .cape-panel { margin-top: 10px; display: grid; gap: 6px; justify-items: center; }
 .cape-panel .toolbar { flex-wrap: wrap; justify-content: center; }
+
+/* Home: search pill, greeting, manage link */
+.r-search { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line-2); background: rgba(9, 18, 46, .78); color: var(--muted); font-size: 13px; text-align: left; cursor: pointer; }
+.r-search:hover { border-color: var(--ice-2, #3b7bf5); color: var(--text); }
+.r-search span { flex: 1; }
+.r-search kbd, .pal-foot span { font: 11px/1 ui-monospace, monospace; padding: 4px 7px; border-radius: 6px; border: 1px solid var(--line-2); background: rgba(15, 26, 56, .9); color: var(--muted); }
+.r-hero-hello { font-size: 13px; color: var(--muted); letter-spacing: .02em; margin-bottom: 2px; text-shadow: 0 2px 12px rgba(0, 0, 0, .7); }
+.r-manage { display: inline-flex; align-items: center; gap: 7px; margin-top: 12px; font-size: 12.5px; color: var(--muted); text-decoration: none; }
+.r-manage:hover { color: var(--ice); }
+.r-manage svg { width: 14px; height: 14px; }
+.pal-back { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-start; justify-content: center; padding-top: 12vh; background: rgba(3, 7, 20, .6); }
+.pal { width: min(560px, calc(100vw - 32px)); border-radius: 14px; border: 1px solid var(--line-2); background: #0b1430; box-shadow: 0 24px 70px rgba(0, 0, 0, .55); overflow: hidden; }
+.pal-input { width: 100%; box-sizing: border-box; padding: 15px 18px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--text); font-size: 15px; outline: none; }
+.pal-list { max-height: 340px; overflow: auto; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+.pal-item { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 9px; border: 0; background: transparent; color: var(--text); font-size: 13.5px; text-align: left; cursor: pointer; }
+.pal-item span { flex: 1; }
+.pal-item small { color: var(--muted); font-size: 11px; }
+.pal-item svg { width: 16px; height: 16px; color: var(--muted); }
+.pal-item.sel { background: #1d3f94; }
+.pal-item.sel svg { color: var(--ice); }
+.pal-empty { margin: 0; padding: 16px; color: var(--muted); font-size: 13px; }
+.pal-foot { display: flex; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--line); }
