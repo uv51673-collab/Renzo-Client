@@ -21,6 +21,7 @@ public final class FrostConfig {
     public Map<String, Integer> opts = new HashMap<>();
     public List<Waypoint> waypoints = new ArrayList<>();
     public Set<String> blocked = new HashSet<>();                 // "server|module": hidden on that server
+    public Set<String> favorites = new HashSet<>();                // module ids starred in the menu
     public Map<String, Boolean> customEnabled;                     // saved profile
     public Map<String, Integer> customOpts;
     /** Bumped on every change, so cached HUD layouts only rebuild when something actually changed. */
@@ -52,6 +53,9 @@ public final class FrostConfig {
         return blocked.isEmpty() || !blocked.contains(Stats.serverKey + "|" + id);
     }
     public void setOn(String id, boolean on) { enabled.put(id, on); rev++; }
+
+    public boolean isFav(String id) { return favorites.contains(id); }
+    public void setFav(String id, boolean fav) { if (fav) favorites.add(id); else favorites.remove(id); }
 
     public boolean isBlocked(String server, String id) { return !server.isEmpty() && blocked.contains(server + "|" + id); }
     public void setBlocked(String server, String id, boolean b) {
@@ -114,6 +118,7 @@ public final class FrostConfig {
                     if (c.opts == null) c.opts = new HashMap<>();
                     if (c.waypoints == null) c.waypoints = new ArrayList<>();
                     if (c.blocked == null) c.blocked = new HashSet<>();
+                    if (c.favorites == null) c.favorites = new HashSet<>();
                     instance = c;
                 }
             }
