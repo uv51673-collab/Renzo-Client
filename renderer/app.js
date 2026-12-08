@@ -434,6 +434,7 @@ function renderTopbar() {
   const cur = currentProfile();
   document.getElementById('topbar').replaceChildren(
     h('div', { class: 'logo' }, h('img', { src: '../assets/renzo/logo-64.png', alt: '' }), 'RENZO CLIENT'),
+    h('button', { class: 'tb-search', onclick: () => paletteOpen(), 'aria-label': 'Search or jump to' }, icon('search'), h('span', {}, 'Search or jump to...'), h('kbd', {}, 'Ctrl K')),
     h('div', { class: 'top-right' },
       h('button', { class: 'who', 'aria-label': 'Open profiles', onclick: () => { location.hash = '#skins'; } }, h('span', { class: 'avatar' }, cur ? cur.name[0].toUpperCase() : null), cur ? cur.name : 'No profile', icon('chevron')),
       ctl('minimize', 'min', '', 'Minimize'),
@@ -653,7 +654,7 @@ function legacyHomePage() {
 /* ---------- Skins ---------- */
 function makeDraggable(wrap, p3d) {
   let drag = null;
-  wrap.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, a: state.angle }; wrap.setPointerCapture(e.pointerId); wrap.classList.add('dragging'); });
+  wrap.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, a: state.angle }; try { wrap.setPointerCapture(e.pointerId); } catch { /* the page re-rendered under the pointer */ } wrap.classList.add('dragging'); });
   wrap.addEventListener('pointermove', (e) => { if (drag) { state.angle = drag.a + (e.clientX - drag.x) * 0.7; p3d.setAngle(state.angle); } });
   const end = () => { drag = null; wrap.classList.remove('dragging'); };
   wrap.addEventListener('pointerup', end);

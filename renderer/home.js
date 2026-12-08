@@ -83,6 +83,63 @@ function homeGreeting(prof) {
   return `${part}, ${prof ? prof.name : 'player'}`;
 }
 
+const homeUi = { drop: false };
+document.addEventListener('pointerdown', (e) => {
+  if (!homeUi.drop) return;
+  if (e.target.closest && e.target.closest('.r-split')) return;
+  homeUi.drop = false; render();
+}, true);
+
+/* The big launch card: greeting, title, chips, split Launch button, instance tiles, and your skin standing next to it. */
+function homeStage({ sel, prof, installed, busy, go, btnText, insts }) {
+  const ptile = (it) => {
+    const isSel = it.mc === sel && (it.loader === 'fabric') === (loaderFor(it.mc) === 'fabric');
+    const ld = it.loader === 'fabric' ? 'Fabric' : it.loader === 'vanilla' ? 'Vanilla' : it.loader;
+    return h('button', { class: `r-ptile${isSel ? ' sel' : ''}`, 'aria-pressed': String(isSel), title: 'Use this instance', onclick: () => { if (it.loader === 'fabric' || it.loader === 'vanilla') setLoader(it.mc, it.loader); pickVersion(it.mc); } },
+      h('span', { class: 'r-pt-ic' }, icon('package')), h('span', { class: 'r-pt-tx' }, h('b', {}, it.mc), h('small', {}, `${ld} · ${homeAgo(it.lastPlayed)}`)), isSel ? icon('check') : null);
+  };
+  const ready = Boolean(sel && installed && !busy);
+  const label = ready ? 'Launch game' : btnText;
+  const gb = state.settings && state.settings.memoryMB ? `${(state.settings.memoryMB / 1024).toFixed(1)} GB` : null;
+  const sub = !sel ? 'Pick a Minecraft version' : !installed ? `Renzo ${sel} · not installed yet` : busy ? 'Minecraft is running' : `Renzo ${sel} · ${loaderLabel(sel)} ${sel}`;
+  const dropItem = (name, text, fn) => h('button', { class: 'r-drop-item', role: 'menuitem', onclick: () => { homeUi.drop = false; fn(); render(); } }, icon(name), text);
+  const cur = sel && insts.find((it) => it.mc === sel);
+  const split = h('div', { class: 'r-split' },
+    h('button', { class: 'r-launch2', disabled: busy, onclick: go },
+      h('span', { class: 'r-l2-ic' }, icon('play')), h('span', { class: 'r-l2-tx' }, h('b', {}, label.toUpperCase()), h('small', {}, sub))),
+    h('button', { class: 'r-l2-more', 'aria-label': 'More launch options', 'aria-expanded': String(homeUi.drop), 'aria-haspopup': 'menu', onclick: () => { homeUi.drop = !homeUi.drop; render(); } }, icon('chevron')),
+    homeUi.drop ? h('div', { class: 'r-drop', role: 'menu' },
+      dropItem('layers', 'Change version', () => { location.hash = '#versions'; }),
+      cur ? dropItem('instances', 'Open instance page', () => { location.hash = '#instances'; ipOpen(cur.key); }) : null,
+      dropItem('plus', 'New instance', () => newInstanceDialog())) : null);
+
+  const skin = !prof
+    ? h('div', { class: 'r-stage-skin empty' }, h('button', { class: 'r-pill', onclick: addProfile }, icon('plus'), 'Create account'))
+    : (() => {
+      const p3d = Player3D.build({ skin: skinFor(prof), model: prof.model, angle: state.angle, cape: capeFor(prof) });
+      const stg = h('div', { class: 'p3d-wrap r-stage-p3d', tabindex: '0', role: 'img', 'aria-label': `3D preview of ${prof.name}` }, p3d.el, h('span', { class: 'plate' }));
+      makeDraggable(stg, p3d);
+      return h('div', { class: 'r-stage-skin' }, h('span', { class: 'r-nameplate' }, prof.name), stg);
+    })();
+
+  return h('section', { class: 'r-stage', 'aria-label': 'Launch' },
+    renzoImg('hero.webp', 'r-hero-img', 1031, 266),
+    h('div', { class: 'r-hero-shade' }),
+    h('div', { class: 'r-stage-main' },
+      h('div', { class: 'r-hero-hello' }, homeGreeting(prof)),
+      h('div', { class: 'r-stage-title' }, sel ? `Renzo ${sel}` : 'Renzo Client'),
+      h('div', { class: 'r-chips' },
+        h('button', { class: 'r-chip2', title: 'Change version', onclick: () => { location.hash = '#versions'; } }, icon('package'), sel ? `${loaderLabel(sel)} ${sel}` : 'No version'),
+        gb ? h('span', { class: 'r-chip2 static' }, icon('memory'), gb) : null,
+        h('span', { class: `r-chip2 static ${javaStatus().kind}` }, icon('cpu'), javaStatus().text)),
+      split,
+      h('a', { class: 'r-manage', href: '#mods' }, icon('package'), 'Manage mods & packs'),
+      h('div', { class: 'r-ptiles' },
+        ...insts.slice(0, 2).map(ptile),
+        h('button', { class: 'r-ptile add', onclick: () => newInstanceDialog() }, icon('plus'), 'New instance'))),
+    skin);
+}
+
 function renzoHome() {
   const sel = store.selectedVersion;
   const prof = currentProfile();
@@ -97,23 +154,6 @@ function renzoHome() {
   const busy = gameBusy();
   const sub = !sel ? 'Choose a Minecraft version first' : !installed ? `Minecraft ${sel} · ${loaderLabel(sel)} · not installed yet` : busy ? 'Minecraft is running' : `Minecraft ${sel} · ${loaderLabel(sel)} · ready to play`;
   const btnText = !sel ? 'Choose version' : !installed ? 'Install' : busy ? 'Running' : 'Launch Minecraft';
-
-  const hero = h('section', { class: 'r-hero', 'aria-label': 'Launch' },
-    renzoImg('hero.webp', 'r-hero-img', 1031, 266),
-    h('div', { class: 'r-hero-shade' }),
-    h('div', { class: 'r-hero-body' },
-      h('div', { class: 'r-hero-hello' }, homeGreeting(prof)),
-      h('div', { class: 'r-hero-title' }, h('span', {}, 'Renzo'), ' ', h('em', {}, 'Client')),
-      h('div', { class: 'r-hero-sub' }, sub),
-      h('div', { class: 'r-hero-row' },
-        h('button', { class: 'r-launch', disabled: busy, onclick: go }, icon('play'), btnText),
-        h('button', { class: 'r-pill', onclick: () => { location.hash = '#versions'; }, title: 'Change version' }, icon('layers'), sel || 'No version'),
-        h('span', { class: 'r-pill static' }, icon('package'), sel ? loaderLabel(sel) : 'Vanilla'),
-        h('span', { class: `r-pill static ${javaStatus().kind}` }, icon('cpu'), javaStatus().text),
-      ),
-      h('a', { class: 'r-manage', href: '#mods' }, icon('package'), 'Manage mods & packs'),
-    ),
-  );
 
   const shortcut = (hash, name, label) => h('a', { class: 'r-short', href: hash }, icon(name), h('span', {}, label));
   const recents = store.recents.filter((id) => id !== sel).slice(0, 3);
@@ -149,24 +189,10 @@ function renzoHome() {
     ),
   );
 
-  const servers = chromeSkinCard();
-
   homeLoadInstances();
   const insts = homeInst.list || [];
   const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-  const tile = (it) => {
-    const isSel = it.mc === sel && (it.loader === 'fabric') === (loaderFor(it.mc) === 'fabric');
-    return h('button', { class: `r-tile${isSel ? ' sel' : ''}`, onclick: () => { if (it.loader === 'fabric' || it.loader === 'vanilla') setLoader(it.mc, it.loader); pickVersion(it.mc); } },
-      h('span', { class: 'r-tile-top' }, h('b', {}, it.mc), h('span', { class: 'r-badge' }, it.loader === 'fabric' ? 'Fabric' : it.loader === 'vanilla' ? 'Vanilla' : it.loader)),
-      h('span', { class: 'r-tile-ago' }, icon('clock'), homeAgo(it.lastPlayed)),
-      h('small', {}, `${plural(it.counts.worlds, 'world')} · ${plural(it.counts.mods, 'mod')}`),
-      isSel ? h('span', { class: 'r-tile-sel' }, icon('check'), 'Selected') : null);
-  };
-  const cont = h('section', { class: 'r-card r-cont' },
-    h('div', { class: 'r-card-in' },
-      h('h2', {}, icon('clock'), 'Continue playing', h('a', { href: '#instances', class: 'r-more' }, 'All instances ', icon('arrow'))),
-      insts.length ? h('div', { class: 'r-tiles' }, ...insts.slice(0, 4).map(tile))
-        : h('p', { class: 'r-empty' }, homeInst.list ? 'No instances yet. Install a Minecraft version from Versions and it will show up here.' : 'Loading...')));
+  const stage = homeStage({ sel, prof, installed, busy, go, btnText, insts });
 
   homeLoadPlaytime();
   const pt = homePt.data;
@@ -191,9 +217,8 @@ function renzoHome() {
       h('h2', {}, icon('instances'), 'Your library'),
       h('div', { class: 'r-stats' }, stat('worlds', 'worlds', 'Worlds'), stat('mods', 'mods', 'Mods'), stat('resourcepacks', 'resourcepacks', 'Resource packs'), stat('shaders', 'shaders', 'Shaders'))));
 
-  const searchBar = h('button', { class: 'r-search', onclick: () => paletteOpen(), 'aria-label': 'Search or jump to' }, icon('search'), h('span', {}, 'Search or jump to...'), h('kbd', {}, 'Ctrl K'));
   return h('div', { class: 'r-home' },
-    h('div', { class: 'r-main' }, searchBar, hero, installPanel(), gamePanel(), cont, h('div', { class: 'r-two' }, quick, setup)),
-    h('div', { class: 'r-side' }, news, servers, playtimeCard, library),
+    h('div', { class: 'r-main' }, stage, installPanel(), gamePanel(), h('div', { class: 'r-two' }, quick, setup)),
+    h('div', { class: 'r-side' }, news, playtimeCard, library),
   );
 }

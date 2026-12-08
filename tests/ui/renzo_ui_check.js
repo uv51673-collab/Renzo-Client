@@ -46,14 +46,14 @@ const mock = () => {
     t(`${w}x${h}: sidebar keeps only Versions, Instances, Mods, Skins`, navs.join(',') === 'Versions,Instances,Mods,Skins', navs.join(','));
     t(`${w}x${h}: Home is an icon-only square button`, (await p.$eval('.home-btn', (e) => e.textContent.trim() === '' && Math.abs(e.getBoundingClientRect().width - e.getBoundingClientRect().height) < 1)));
     t(`${w}x${h}: gear + plus pinned at the bottom of the sidebar`, await p.evaluate(() => { const g = document.querySelector('.sq-btn[aria-label="Settings"]').getBoundingClientRect(); const pl = document.querySelector('.sq-btn[aria-label="New instance"]').getBoundingClientRect(); const r = document.getElementById('nav').getBoundingClientRect(); return pl.bottom < g.top && r.bottom - g.bottom < 60 && g.left - r.left < 30; }));
-    t(`${w}x${h}: no "Your servers" card, skin card instead`, !/Your servers/.test(await p.$eval('.r-home', (e) => e.textContent)) && /Your skin/.test(await p.$eval('.r-skin', (e) => e.textContent)) && /Add skin/.test(await p.$eval('.r-skin', (e) => e.textContent)));
+    t(`${w}x${h}: no "Your servers" card, the skin stands in the launch stage`, !/Your servers/.test(await p.$eval('.r-home', (e) => e.textContent)) && (await p.$$('.r-stage-skin')).length === 1);
     const ov = await p.evaluate(() => { const pg = document.getElementById('page'); return document.documentElement.scrollWidth > innerWidth || pg.scrollWidth > pg.clientWidth; });
     t(`${w}x${h}: no horizontal overflow`, !ov);
     t(`${w}x${h}: footer visible`, await p.$eval('.footbar', (f) => f.getBoundingClientRect().bottom <= innerHeight + 1));
-    const txt = await p.$eval('.r-hero-sub', (e) => e.textContent);
+    const txt = await p.$eval('.r-l2-tx small', (e) => e.textContent);
     t(`${w}x${h}: hero shows real version+loader`, /1\.21\.11/.test(txt) && /Fabric/.test(txt), txt);
     t(`${w}x${h}: icons rendered`, await p.$$eval('#nav svg, .acct-tile svg', (s) => s.every((x) => x.children.length >= 1)));
-    t(`${w}x${h}: Continue playing shows real instances`, (await p.$$eval('.r-tile', (a) => a.length)) === 2 && /Played 3 h ago/.test(await p.$eval('.r-cont', (e) => e.textContent)) && /Never played/.test(await p.$eval('.r-cont', (e) => e.textContent)));
+    t(`${w}x${h}: instance tiles show real instances`, (await p.$$eval('.r-ptile:not(.add)', (a) => a.length)) === 2 && /Played 3 h ago/.test(await p.$eval('.r-ptiles', (e) => e.textContent)) && /Never played/.test(await p.$eval('.r-ptiles', (e) => e.textContent)));
     t(`${w}x${h}: library totals are sums`, (await p.$$eval('.r-stat b', (a) => a.map((x) => x.textContent).join(','))) === '3,14,1,2');
     t(`${w}x${h}: Playtime shows real totals`, /12 h 45 min/.test(await p.$eval('.r-play', (e) => e.textContent)) && (await p.$$eval('.r-bars span', (a) => a.length)) === 7 && /3 h 30 min/.test(await p.$eval('.r-play', (e) => e.textContent)));
     const distort = await p.$$eval('.r-thumb', (is) => is.map((i) => i.naturalWidth / i.naturalHeight));
