@@ -48,6 +48,10 @@ let ok = 0, bad = 0; const t = (n, c, x = '') => { c ? ok++ : bad++; console.log
     await p.mouse.click(5, 300); await p.waitForTimeout(100);
     t(T('clicking elsewhere closes the dropdown'), !(await p.$('.r-drop')));
     t(T('instance tile and new-instance tile are shown'), (await p.$$('.r-ptile')).length === 2 && /New instance/.test(await p.textContent('.r-ptile.add')));
+    await p.evaluate(() => { window.frost.openLink = (u) => { window.__opened = u; return Promise.resolve({ ok: true }); }; });
+    t(T('Discord card shows Join and the invite is set'), /Join/.test(await p.textContent('.r-discord')) && (await p.getAttribute('.r-discord', 'title')) === 'https://discord.gg/KSjCUWbBGz');
+    await p.click('.r-discord'); await p.waitForTimeout(80);
+    t(T('clicking the Discord card opens the invite through openLink'), (await p.evaluate(() => window.__opened)) === 'https://discord.gg/KSjCUWbBGz');
     t(T('manage link goes to mods'), (await p.getAttribute('.r-manage', 'href')) === '#mods');
     t(T('search pill is in the title bar'), await p.isVisible('.tb-search'));
     await p.click('.tb-search'); await p.waitForSelector('.pal', { timeout: 2000 });

@@ -13,5 +13,6 @@ const { isAllowedLink } = require('../links');
 const preload = fs.readFileSync(path.join(__dirname, '../preload.js'), 'utf8');
 t('outside links: preload exposes openLink and main handles it through the allowlist', /openLink: call\('app:openLink'\)/.test(preload) && /ipcMain\.handle\('app:openLink'/.test(main) && /isAllowedLink\(url\)/.test(main));
 t('allowlist accepts Discord invites', isAllowedLink('https://discord.gg/abcDEF123') && isAllowedLink('https://discord.com/invite/abcDEF123'));
+t('the real community invite is allowed', isAllowedLink('https://discord.gg/KSjCUWbBGz'));
 t('allowlist refuses everything else', ['http://discord.gg/abc', 'https://discord.gg/', 'https://evil.com/discord.gg/abc', 'https://discord.gg.evil.com/abc', 'https://user:pw@discord.gg/abc', 'https://discord.com/channels/1/2', 'file:///etc/passwd', 'javascript:alert(1)', '', null, undefined].every((u) => !isAllowedLink(u)));
 console.log(bad ? `${bad} FAILED` : `all ${ok} passed`); process.exit(bad ? 1 : 0);

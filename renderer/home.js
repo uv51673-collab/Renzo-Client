@@ -83,13 +83,16 @@ function homeGreeting(prof) {
   return `${part}, ${prof ? prof.name : 'player'}`;
 }
 
-// Community Discord invite (https://discord.gg/...). Empty until the invite link is set; the card then shows "coming soon" and does nothing.
-const RENZO_DISCORD = '';
+// Community Discord invite. The card opens it in the user's browser (only discord.gg / discord.com https links are allowed, see links.js).
+const RENZO_DISCORD = 'https://discord.gg/KSjCUWbBGz';
 
 function homeDiscord() {
-  const body = [h('span', { class: 'r-dc-ic' }, icon('chat')), h('span', { class: 'r-dc-tx' }, h('b', {}, 'Discord'), h('small', {}, RENZO_DISCORD ? 'Join the community' : 'Invite link coming soon')), icon('arrow')];
+  const ic = h('span', { class: 'r-dc-ic' }, icon('chat'));
+  const body = [ic,
+    h('span', { class: 'r-dc-tx' }, h('b', {}, 'Discord'), h('small', {}, RENZO_DISCORD ? 'Join the Renzo community' : 'Invite link coming soon')),
+    h('span', { class: 'r-dc-join' }, 'Join')];
   if (!RENZO_DISCORD) return h('div', { class: 'r-discord off', 'aria-disabled': 'true' }, ...body);
-  return h('button', { class: 'r-discord', onclick: async () => { const r = await window.frost.openLink(RENZO_DISCORD); if (r && r.ok === false) toast(r.error || 'Could not open the link.'); } }, ...body);
+  return h('button', { class: 'r-discord', 'aria-label': 'Join the Renzo Discord', title: RENZO_DISCORD, onclick: async () => { const r = await window.frost.openLink(RENZO_DISCORD); if (r && r.ok === false) toast(r.error || 'Could not open the link.'); } }, ...body);
 }
 
 const homeUi = { drop: false };
