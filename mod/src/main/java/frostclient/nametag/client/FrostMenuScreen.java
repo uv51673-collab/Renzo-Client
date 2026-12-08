@@ -153,11 +153,11 @@ public final class FrostMenuScreen extends Screen {
             final Modules.Mod m = shown.get(i);
             int k = i - from;
             int rx = cx + (k % cols) * (listRowW + GAP), ry = listTop + (k / cols) * (ROW_H + GAP);
-            hit(rx + listRowW - 64, ry + 8, 14, 14, () -> {
+            hit(rx + listRowW - 64, ry + 3, 14, 12, () -> {
                 FrostConfig c = FrostConfig.get(); c.setFav(m.id, !c.isFav(m.id)); FrostConfig.save(); presetOpen = false; refresh();
             });
             if (m.settings.length > 0 || m.layout) {
-                hit(rx + listRowW - 48, ry + 7, 18, 16, () -> { open = m; presetOpen = false; refresh(); });
+                hit(rx + listRowW - 48, ry + 3, 18, 12, () -> { open = m; presetOpen = false; refresh(); });
             }
             hit(rx, ry, listRowW, ROW_H, () -> {
                 FrostConfig c = FrostConfig.get(); boolean on = !c.isOn(m.id);
@@ -388,25 +388,26 @@ public final class FrostMenuScreen extends Screen {
             border(ctx, x + 4, y + 5, 20, 20, on ? ICE2 : LINE);
             Icons.draw(ctx, m.icon, x + 4 + 5, y + 5 + 5, 1, on ? ICE : MUTED);
             // text
-            int tw = listRowW - 30 - 72;
-            ctx.drawText(tr, tr.trimToWidth(m.name, tw), x + 30, y + 6, TEXT, false);
-            ctx.fill(x + 30 + Math.min(tw, tr.getWidth(m.name)) + 4, y + 8, x + 30 + Math.min(tw, tr.getWidth(m.name)) + 9, y + 13, Modules.CLASS_COLORS[m.cls]);
-            ctx.drawText(tr, tr.trimToWidth(Modules.CATS[m.cat] + " - " + m.desc, tw), x + 30, y + 17, MUTED, false);
+            int tw = listRowW - 30 - 66;   // the name line shares the row with the controls, the description line below has the full width
+            String nm = tr.trimToWidth(m.name, tw);
+            ctx.drawText(tr, nm, x + 30, y + 5, TEXT, false);
+            if (30 + tr.getWidth(nm) + 9 <= listRowW - 66) ctx.fill(x + 30 + tr.getWidth(nm) + 4, y + 7, x + 30 + tr.getWidth(nm) + 9, y + 12, Modules.CLASS_COLORS[m.cls]);
+            ctx.drawText(tr, tr.trimToWidth(m.desc, listRowW - 34), x + 30, y + 17, MUTED, false);
             // star
             int sx = x + listRowW - 62;
-            boolean shv = in(mx, my, x + listRowW - 64, y + 8, 14, 14) && !menuOver;
-            star(ctx, sx, y + 10, fav ? WARN : shv ? MUTED : LINE2);
+            boolean shv = in(mx, my, x + listRowW - 64, y + 3, 14, 12) && !menuOver;
+            star(ctx, sx, y + 4, fav ? WARN : shv ? MUTED : LINE2);
             // dots (settings)
             if (m.settings.length > 0 || m.layout) {
-                int gx = x + listRowW - 48, gy = y + 7;
-                boolean gh = in(mx, my, gx, gy, 18, 16) && !menuOver;
-                ctx.fill(gx, gy, gx + 18, gy + 16, gh ? PANEL2 : INK);
-                border(ctx, gx, gy, 18, 16, gh ? LINE2 : LINE);
-                int gc = gh ? ICE : MUTED, dy = gy + 7;
+                int gx = x + listRowW - 48, gy = y + 3;
+                boolean gh = in(mx, my, gx, gy, 18, 12) && !menuOver;
+                ctx.fill(gx, gy, gx + 18, gy + 12, gh ? PANEL2 : INK);
+                border(ctx, gx, gy, 18, 12, gh ? LINE2 : LINE);
+                int gc = gh ? ICE : MUTED, dy = gy + 5;
                 ctx.fill(gx + 4, dy, gx + 6, dy + 2, gc); ctx.fill(gx + 8, dy, gx + 10, dy + 2, gc); ctx.fill(gx + 12, dy, gx + 14, dy + 2, gc);
             }
             // switch
-            toggle(ctx, x + listRowW - 28, y + 10, on, hidden ? WARN : ICE2);
+            toggle(ctx, x + listRowW - 28, y + 4, on, hidden ? WARN : ICE2);
         }
 
         int footY = py + ph - 20;
