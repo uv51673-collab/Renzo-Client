@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('frost', {
   log: (text) => ipcRenderer.send('app:log', String(text)),
   appInfo: call('app:info'),
   windowControl: (action) => ipcRenderer.send('win:control', action),
+  openLink: call('app:openLink'),
   getVersions: call('versions:get'),
   performance: {
     mods: call('perf:mods'),

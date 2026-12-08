@@ -436,7 +436,7 @@ function renderTopbar() {
     h('div', { class: 'logo' }, h('img', { src: '../assets/renzo/logo-64.png', alt: '' }), 'RENZO CLIENT'),
     h('button', { class: 'tb-search', onclick: () => paletteOpen(), 'aria-label': 'Search or jump to' }, icon('search'), h('span', {}, 'Search or jump to...'), h('kbd', {}, 'Ctrl K')),
     h('div', { class: 'top-right' },
-      h('button', { class: 'who', 'aria-label': 'Open profiles', onclick: () => { location.hash = '#skins'; } }, h('span', { class: 'avatar' }, cur ? cur.name[0].toUpperCase() : null), cur ? cur.name : 'No profile', icon('chevron')),
+      chromeAvatarTile(),
       ctl('minimize', 'min', '', 'Minimize'),
       ctl('maximize', 'max', '', 'Maximize or restore'),
       ctl('close', 'close', 'close', 'Close'),
@@ -446,9 +446,7 @@ function renderTopbar() {
 
 function renderNav(current) {
   document.getElementById('nav').replaceChildren(
-    h('div', { class: 'rail-top' }, chromeAvatarTile(), chromeHomeButton(current)),
-    ...NAV.filter((n) => !n.hidden && n.id !== 'home').map((n) => h('a', { href: `#${n.id}`, class: n.ready ? '' : 'soon', 'aria-current': n.id === current ? 'page' : false, title: n.label }, icon(n.icon), n.short)),
-    chromeBottom(current),
+    ...chromeRail(current, NAV.filter((n) => !n.hidden)),
     h('div', { class: 'ver' }, state.info ? `v${state.info.version}` : ''),
   );
   renderAcctPanel();

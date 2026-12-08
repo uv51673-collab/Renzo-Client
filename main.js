@@ -117,6 +117,11 @@ async function fetchManifest(force) {
   }
 }
 
+ipcMain.handle('app:openLink', async (_e, url) => {
+  if (!require('./links').isAllowedLink(url)) return { ok: false, error: 'That link is not allowed.' };
+  try { await shell.openExternal(String(url)); return { ok: true }; } catch (err) { return { ok: false, error: err.message }; }
+});
+
 ipcMain.handle('app:info', () => ({
   name: 'Renzo Client',
   version: app.getVersion(),

@@ -42,10 +42,11 @@ const mock = () => {
     await p.waitForSelector('.r-home'); await p.waitForTimeout(500);
     const imgs = await p.$$eval('img', (is) => is.map((i) => ({ s: i.getAttribute('src'), ok: i.complete && i.naturalWidth > 0 })));
     t(`${w}x${h}: all ${imgs.length} images loaded`, imgs.length >= 6 && imgs.every((i) => i.ok), JSON.stringify(imgs.filter((i) => !i.ok)));
-    const navs = await p.$$eval('#nav > a', (a) => a.map((x) => x.textContent.trim()));
-    t(`${w}x${h}: sidebar keeps only Versions, Instances, Mods, Skins`, navs.join(',') === 'Versions,Instances,Mods,Skins', navs.join(','));
-    t(`${w}x${h}: Home is an icon-only square button`, (await p.$eval('.home-btn', (e) => e.textContent.trim() === '' && Math.abs(e.getBoundingClientRect().width - e.getBoundingClientRect().height) < 1)));
-    t(`${w}x${h}: gear + plus pinned at the bottom of the sidebar`, await p.evaluate(() => { const g = document.querySelector('.sq-btn[aria-label="Settings"]').getBoundingClientRect(); const pl = document.querySelector('.sq-btn[aria-label="New instance"]').getBoundingClientRect(); const r = document.getElementById('nav').getBoundingClientRect(); return pl.bottom < g.top && r.bottom - g.bottom < 60 && g.left - r.left < 30; }));
+    const navs = await p.$$eval('#nav .rail-item', (a) => a.map((x) => x.textContent.trim()));
+    t(`${w}x${h}: rail has Play, Versions, Instances, Mods, Skins, New, Settings`, navs.join(',') === 'Play,Versions,Instances,Mods,Skins,New,Settings', navs.join(','));
+    t(`${w}x${h}: every rail entry is an icon with its label underneath`, await p.$$eval('#nav .rail-item', (a) => a.every((x) => x.querySelector('svg') && x.querySelector('span') && getComputedStyle(x).flexDirection === 'column' && x.querySelector('span').getBoundingClientRect().top >= x.querySelector('svg').getBoundingClientRect().bottom - 1)));
+    t(`${w}x${h}: New and Settings are pinned at the bottom of the rail`, await p.evaluate(() => { const g = document.querySelector('#nav a[title="Settings"]').getBoundingClientRect(); const pl = document.querySelector('#nav [aria-label="New instance"]').getBoundingClientRect(); const r = document.getElementById('nav').getBoundingClientRect(); return pl.bottom <= g.top + 1 && r.bottom - g.bottom < 60; }));
+    t(`${w}x${h}: account chip is in the title bar`, await p.evaluate(() => { const c = document.querySelector('#topbar #acct-tile'); return Boolean(c) && /Offline account/.test(c.textContent) && c.getBoundingClientRect().top < 50; }));
     t(`${w}x${h}: no "Your servers" card, the skin stands in the launch stage`, !/Your servers/.test(await p.$eval('.r-home', (e) => e.textContent)) && (await p.$$('.r-stage-skin')).length === 1);
     const ov = await p.evaluate(() => { const pg = document.getElementById('page'); return document.documentElement.scrollWidth > innerWidth || pg.scrollWidth > pg.clientWidth; });
     t(`${w}x${h}: no horizontal overflow`, !ov);
@@ -65,10 +66,10 @@ const mock = () => {
       t('clicking outside closes the account panel', (await p.$$eval('#acct-pop', (a) => a.length)) === 0);
       await p.click('#acct-tile'); await p.click('#acct-pop .acct-row:not(.active) .acct-act'); await p.waitForTimeout(200);
       t('switch icon selects that account and closes the panel', (await p.evaluate(() => window.__sel)) === 'p2' && (await p.$$eval('#acct-pop', (a) => a.length)) === 0 && /Eren_Yeager/.test(await p.$eval('#acct-tile', (e) => e.getAttribute('aria-label'))));
-      await p.click('.sq-btn[aria-label="New instance"]'); await p.waitForTimeout(250);
+      await p.click('#nav [aria-label="New instance"]'); await p.waitForTimeout(250);
       t('plus opens New instance with a version selector', (await p.$$eval('.modal select option', (a) => a.length)) === 3 && /Vanilla/.test(await p.$eval('.modal .chips', (e) => e.textContent)) && /Fabric/.test(await p.$eval('.modal .chips', (e) => e.textContent)));
       await p.keyboard.press('Escape'); await p.waitForTimeout(100);
-      await p.click('.sq-btn[aria-label="Settings"]'); await p.waitForTimeout(150);
+      await p.click('#nav a[title="Settings"]'); await p.waitForTimeout(150);
       t('gear opens Settings', (await p.evaluate(() => location.hash)) === '#settings');
       await p.evaluate(() => { location.hash = '#home'; }); await p.waitForTimeout(150);
       for (const id of ['versions', 'instances', 'mods', 'performance', 'skins', 'accounts', 'servers', 'crash', 'settings', 'about']) {

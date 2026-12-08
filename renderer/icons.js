@@ -19,3 +19,4 @@ window.LUCIDE.image = [["rect",{"width":"18","height":"18","x":"3","y":"3","rx":
 window.LUCIDE.back = [["path",{"d":"m12 19-7-7 7-7"}],["path",{"d":"M19 12H5"}]];
 window.LUCIDE.file = [["path",{"d":"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"}],["path",{"d":"M14 2v5a1 1 0 0 0 1 1h5"}]];
 window.LUCIDE.sliders = [["path",{"d":"M10 5H3"}],["path",{"d":"M12 19H3"}],["path",{"d":"M14 3v4"}],["path",{"d":"M16 17v4"}],["path",{"d":"M21 12h-9"}],["path",{"d":"M21 19h-5"}],["path",{"d":"M21 5h-7"}],["path",{"d":"M8 10v4"}],["path",{"d":"M8 12H3"}]];
+window.LUCIDE.chat = [["path",{"d":"M7.9 20A9 9 0 1 0 4 16.1L2 22Z"}]];

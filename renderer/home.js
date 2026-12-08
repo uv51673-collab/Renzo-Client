@@ -83,6 +83,15 @@ function homeGreeting(prof) {
   return `${part}, ${prof ? prof.name : 'player'}`;
 }
 
+// Community Discord invite (https://discord.gg/...). Empty until the invite link is set; the card then shows "coming soon" and does nothing.
+const RENZO_DISCORD = '';
+
+function homeDiscord() {
+  const body = [h('span', { class: 'r-dc-ic' }, icon('chat')), h('span', { class: 'r-dc-tx' }, h('b', {}, 'Discord'), h('small', {}, RENZO_DISCORD ? 'Join the community' : 'Invite link coming soon')), icon('arrow')];
+  if (!RENZO_DISCORD) return h('div', { class: 'r-discord off', 'aria-disabled': 'true' }, ...body);
+  return h('button', { class: 'r-discord', onclick: async () => { const r = await window.frost.openLink(RENZO_DISCORD); if (r && r.ok === false) toast(r.error || 'Could not open the link.'); } }, ...body);
+}
+
 const homeUi = { drop: false };
 document.addEventListener('pointerdown', (e) => {
   if (!homeUi.drop) return;
@@ -219,6 +228,6 @@ function renzoHome() {
 
   return h('div', { class: 'r-home' },
     h('div', { class: 'r-main' }, stage, installPanel(), gamePanel(), h('div', { class: 'r-two' }, quick, setup)),
-    h('div', { class: 'r-side' }, news, playtimeCard, library),
+    h('div', { class: 'r-side' }, homeDiscord(), news, playtimeCard, library),
   );
 }

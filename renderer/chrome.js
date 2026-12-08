@@ -33,27 +33,28 @@ function skinHead(p, px) {
   return wrap;
 }
 
-/* ---------- Sidebar top tile and bottom buttons ---------- */
+/* ---------- Title-bar account chip and the left rail ---------- */
 function chromeAvatarTile() {
   const cur = currentProfile();
-  const tile = h('button', {
-    class: `acct-tile${chromeUi.open ? ' open' : ''}`, id: 'acct-tile', 'aria-haspopup': 'dialog', 'aria-expanded': String(chromeUi.open),
+  const chip = h('button', {
+    class: `who acct-tile${chromeUi.open ? ' open' : ''}${cur ? '' : ' empty'}`, id: 'acct-tile', 'aria-haspopup': 'dialog', 'aria-expanded': String(chromeUi.open),
     'aria-label': cur ? `Account: ${cur.name}` : 'Create an account', title: cur ? cur.name : 'Create an account',
     onclick: () => { if (!currentProfile()) { addProfile(); return; } chromeUi.open = !chromeUi.open; render(); },
-  }, cur ? skinHead(cur, 36) : icon('plus'));
-  if (!cur) tile.classList.add('empty');
-  return tile;
+  }, cur ? skinHead(cur, 28) : h('span', { class: 'who-plus' }, icon('plus')),
+  h('span', { class: 'who-tx' }, h('small', {}, cur ? 'Offline account' : 'No account'), h('b', {}, cur ? cur.name : 'Add account')),
+  icon('chevron'));
+  return chip;
 }
 
-function chromeHomeButton(current) {
-  return h('a', { class: 'home-btn', href: '#home', 'aria-current': current === 'home' ? 'page' : false, 'aria-label': 'Home', title: 'Home' }, icon('home'));
-}
-
-function chromeBottom(current) {
-  return h('div', { class: 'rail-bottom' },
-    h('button', { class: 'sq-btn', 'aria-label': 'New instance', title: 'New instance', onclick: newInstanceDialog }, icon('plus')),
-    h('a', { class: 'sq-btn', href: '#settings', 'aria-current': current === 'settings' ? 'page' : false, 'aria-label': 'Settings', title: 'Settings' }, icon('gear')),
-  );
+/** Left rail: every entry is an icon with its label underneath, like the reference launcher. */
+function chromeRail(current, items) {
+  const link = (id, label, ic) => h('a', { class: 'rail-item', href: `#${id}`, 'aria-current': current === id ? 'page' : false, title: label }, icon(ic), h('span', {}, label));
+  return [
+    ...items.map((n) => link(n.id, n.id === 'home' ? 'Play' : n.short, n.id === 'home' ? 'play' : n.icon)),
+    h('div', { class: 'rail-bottom' },
+      h('button', { class: 'rail-item', 'aria-label': 'New instance', title: 'New instance', onclick: newInstanceDialog }, icon('plus'), h('span', {}, 'New')),
+      link('settings', 'Settings', 'gear')),
+  ];
 }
 
 /* ---------- Account panel ---------- */
@@ -78,7 +79,7 @@ function renderAcctPanel() {
     ...others.map((p) => chromeAcctRow(p, false)),
     h('button', { class: 'acct-add', onclick: () => { chromeUi.open = false; render(); addProfile(); } }, icon('plus'), 'Add account'));
   const tile = document.getElementById('acct-tile');
-  if (tile) { const r = tile.getBoundingClientRect(); pop.style.left = `${Math.round(r.left)}px`; pop.style.top = `${Math.round(r.bottom + 8)}px`; }
+  if (tile) { const r = tile.getBoundingClientRect(); pop.style.right = `${Math.max(8, Math.round(innerWidth - r.right))}px`; pop.style.top = `${Math.round(r.bottom + 8)}px`; }
   document.querySelector('.app').append(pop);
 }
 
