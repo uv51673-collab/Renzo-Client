@@ -87,7 +87,7 @@ function homeGreeting(prof) {
 const RENZO_DISCORD = 'https://discord.gg/KSjCUWbBGz';
 
 function homeDiscord() {
-  const ic = h('span', { class: 'r-dc-ic' }, icon('chat'));
+  const ic = h('span', { class: 'r-dc-ic' }, h('img', { class: 'r-dc-logo', src: '../assets/renzo/discord.png', alt: '', draggable: 'false' }));
   const body = [ic,
     h('span', { class: 'r-dc-tx' }, h('b', {}, 'Discord'), h('small', {}, RENZO_DISCORD ? 'Join the Renzo community' : 'Invite link coming soon')),
     h('span', { class: 'r-dc-join' }, 'Join')];
