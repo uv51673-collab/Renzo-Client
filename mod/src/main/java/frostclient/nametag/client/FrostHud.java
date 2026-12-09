@@ -19,7 +19,7 @@ import java.util.Arrays;
  * nothing, and there is no world rendering and no per-frame allocation in the normal path.
  */
 public final class FrostHud {
-    private static final int TEXT = 0, GRAPH = 1, KEYS = 2, ARMOR = 3, HELD = 4, COOL = 5;
+    private static final int TEXT = 0, GRAPH = 1, KEYS = 2, ARMOR = 3, HELD = 4, COOL = 5, COMPASS = 6;
     private static final int WHITE = 0xFFFFFFFF, PANEL = 0x99060B1C;
     private static final EquipmentSlot[] ARMOR_SLOTS = { EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET };
     private static final String[] PCT = new String[101];
@@ -57,6 +57,7 @@ public final class FrostHud {
             case "armor": return ARMOR;
             case "helditem": return HELD;
             case "cooldown": return COOL;
+            case "direction": return COMPASS;
             default: return TEXT;
         }
     }
@@ -138,7 +139,8 @@ public final class FrostHud {
         for (int i = 0; i < count; i++) {
             int w, h; vis[i] = true;
             switch (kind[i]) {
-                case GRAPH: w = 64; h = 26; break;
+                case GRAPH: w = 108; h = 26; break;
+                case COMPASS: w = 92; h = 16; break;
                 case KEYS: w = 58; h = 70; break;
                 case ARMOR: w = 44; h = 80; break;
                 case COOL: w = 50; h = 6; break;
@@ -191,7 +193,8 @@ public final class FrostHud {
             Gfx.push(ctx, rx[i], ry[i], scalePct[i] / 100f);
             int a = alphaPct[i];
             switch (kind[i]) {
-                case GRAPH: graph(ctx, a); break;
+                case GRAPH: graph(ctx, tr, a); break;
+                case COMPASS: compass(ctx, mc, tr, i, a); break;
                 case KEYS: keystrokes(ctx, tr, a); break;
                 case ARMOR: armor(ctx, mc, tr, a); break;
                 case COOL: cooldown(ctx, mc, a); break;
@@ -209,8 +212,30 @@ public final class FrostHud {
         for (int j = 0; j < n; j++) ctx.drawText(tr, line(i, j), 2, 2 + j * 10, col, shadow[i]);
     }
 
-    private static void graph(DrawContext ctx, int a) {
-        ctx.fill(0, 0, 64, 26, Gfx.a(PANEL, a));
+    private static final String[] PTS = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
+
+    /** Heading strip: 1 px per degree, centre = where you look, a label every 45 degrees and a tick every 15. */
+    private static void compass(DrawContext ctx, MinecraftClient mc, TextRenderer tr, int i, int a) {
+        ctx.fill(0, 0, 92, 16, Gfx.a(PANEL, a));
+        float hdg = ((mc.player.getYaw() + 180f) % 360f + 360f) % 360f;   // 0 = north, 90 = east
+        int base = (int) Math.floor(hdg) - 44;
+        for (int d = base; d <= base + 88; d++) {
+            int deg = ((d % 360) + 360) % 360, x = 2 + (d - base);
+            if (deg % 45 == 0) {
+                String t = PTS[deg / 45]; int tw = tr.getWidth(t);
+                if (x - tw / 2 >= 1 && x + tw / 2 <= 91) ctx.drawText(tr, t, x - tw / 2, 2, Gfx.a(deg % 90 == 0 ? WHITE : 0xFFB8C4E6, a), shadow[i]);
+            } else if (deg % 15 == 0) ctx.fill(x, 10, x + 1, 13, Gfx.a(0xFF6E7BA8, a));
+        }
+        ctx.fill(45, 13, 47, 16, Gfx.a(0xFF6AA2FF, a));   // centre marker
+    }
+
+    private static void graph(DrawContext ctx, TextRenderer tr, int a) {
+        ctx.fill(0, 0, 108, 26, Gfx.a(PANEL, a));
+        long sum = 0; int worst = 1;
+        for (int k = 0; k < 60; k++) { int t = Math.max(1, Stats.graph[k]); sum += t; if (t > worst) worst = t; }
+        int avg = (int) (60 * 10000L / sum), min = 10000 / worst;   // fps, frame times are tenths of a ms
+        ctx.drawText(tr, "avg " + avg, 66, 3, Gfx.a(0xFF5EF0D0, a), false);
+        ctx.drawText(tr, "min " + min, 66, 14, Gfx.a(min >= 60 ? 0xFFF0C36A : 0xFFFF8A8A, a), false);
         for (int k = 0; k < 60; k++) {
             int tenths = Stats.graph[(Stats.graphPos + k) % 60];
             int bh = Math.min(22, tenths * 12 / 100);          // 1 ms = about 1.2 px
