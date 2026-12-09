@@ -368,7 +368,7 @@ ipcMain.handle('game:launch', async (e, id, profileId, loader = 'vanilla', modpa
       if (st.state === 'crashed' || st.state === 'failed') logLine(`game ${id} ${st.state}: ${st.message || ''}`);
       if (!e.sender.isDestroyed()) e.sender.send('game:status', st);
     };
-    return runner.start({ command: cmd.command, args: cmd.args, cwd: gameDir, logFile: path.join(app.getPath('userData'), 'logs', `game-${loader}-${safe}.log`), id, onStatus: send });
+    return runner.start({ boost: cfg.fastFlags, command: cmd.command, args: cmd.args, cwd: gameDir, logFile: path.join(app.getPath('userData'), 'logs', `game-${loader}-${safe}.log`), id, onStatus: send });
   } catch (err) {
     logLine(`launch ${id} failed: ${describeError(err)}`);
     return { ok: false, error: describeError(err) };

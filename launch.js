@@ -38,7 +38,20 @@ function tuneFlags(major, memoryMB) {
     '-XX:InitiatingHeapOccupancyPercent=15', '-XX:G1MixedGCLiveThresholdPercent=90', '-XX:G1RSetUpdatingPauseTimePercent=5',
     '-XX:SurvivorRatio=32', '-XX:MaxTenuringThreshold=1', '-XX:+PerfDisableSharedMem'];
   if (memoryMB >= 1024) f.push('-XX:G1HeapRegionSize=8M');
+  if (major >= 25) f.push('-XX:+UseCompactObjectHeaders');       // Java 25 product feature (JEP 519): smaller objects, less memory traffic
   return f;
+}
+
+// Extra environment for the game process (added to the normal one). Linux: Mesa's threaded OpenGL, a free FPS gain on Intel/AMD
+// drivers and ignored by everything else. Never touches system settings.
+function gameEnv(platform = process.platform) {
+  return platform === 'linux' ? { mesa_glthread: 'true' } : {};
+}
+
+// Gives the game process a slightly higher CPU priority than normal programs. Where the OS does not allow it
+// (Linux without root), nothing happens. Returns true if it was applied.
+function raisePriority(pid, osMod = require('os')) {
+  try { osMod.setPriority(pid, osMod.constants.priority.PRIORITY_ABOVE_NORMAL); return true; } catch { return false; }
 }
 
 // opts: { root, vjson, marker, gameDir, playerName, memoryMB, javaPath, javaMajor, tune, launcherVersion, env }
@@ -92,7 +105,7 @@ class GameRunner {
 
   get running() { return Boolean(this.proc); }
 
-  start({ command, args, cwd, logFile, id, onStatus }) {
+  start({ command, args, cwd, logFile, id, onStatus, boost = false }) {
     if (this.proc) return { ok: false, error: `Minecraft ${this.info.id} is already running.` };
     fs.mkdirSync(path.dirname(logFile), { recursive: true });
     fs.mkdirSync(cwd, { recursive: true });
@@ -107,7 +120,7 @@ class GameRunner {
     };
     const emit = (state, extra = {}) => onStatus({ state, id, tail: tail.slice(-25), logFile, ...extra });
     let proc;
-    try { proc = spawn(command, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, shell: false }); } catch (err) { log.end(); return { ok: false, error: `Could not start Java: ${err.message}` }; }
+    try { proc = spawn(command, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, shell: false, env: boost ? { ...process.env, ...gameEnv() } : process.env }); if (boost && proc.pid) raisePriority(proc.pid); } catch (err) { log.end(); return { ok: false, error: `Could not start Java: ${err.message}` }; }
     this.proc = proc;
     this.info = { id, stop: () => { stopped = true; } };
     proc.stdout.on('data', push);
@@ -141,4 +154,4 @@ class GameRunner {
   }
 }
 
-module.exports = { offlineUuid, tuneFlags, buildCommand, chooseJava, collectArgs, GameRunner };
+module.exports = { offlineUuid, tuneFlags, gameEnv, raisePriority, buildCommand, chooseJava, collectArgs, GameRunner };

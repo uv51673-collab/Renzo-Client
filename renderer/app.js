@@ -859,7 +859,7 @@ function perfPanel() {
   const on = s.fastFlags !== false;
   return h('div', { class: 'panel' },
     h('h2', {}, 'Performance'),
-    h('p', { class: 'muted' }, 'Fast mode starts Minecraft with tuned Java settings (the G1 garbage collector). This means fewer lag spikes and smoother frame times. Java 17 or newer gets the full set, older Java a lighter one.'),
+    h('p', { class: 'muted' }, 'Fast mode starts Minecraft with tuned Java settings (the G1 garbage collector). This means fewer lag spikes and smoother frame times. Java 17 or newer gets the full set, older Java a lighter one. It also gives the game a slightly higher CPU priority, turns on smaller objects on Java 25, and on Linux enables Mesa threaded OpenGL.'),
     h('p', { class: 'muted' }, 'Turn it off if a modpack tells you to use its own Java flags.'),
     h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: () => saveSettings({ fastFlags: !on }, on ? 'Fast mode is off.' : 'Fast mode is on.') }, on ? 'Fast mode: On (click to turn off)' : 'Fast mode: Off (click to turn on)')),
   );

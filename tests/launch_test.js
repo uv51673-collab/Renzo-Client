@@ -40,6 +40,9 @@ t('tune: start heap never above max heap',tuned.args.includes('-Xms1024M')&&L.tu
 t('tune: normal game arguments are untouched',tuned.args.includes('--username')&&tuned.args.indexOf(marker.mainClass)>tuned.args.indexOf('-cp'));
 t('tune: off by default (no flags added)',!a.includes('-XX:+UseG1GC')&&!a.some(x=>x.startsWith('-Xms')));
 t('tune: Java 8 gets only the light set',L.tuneFlags(8,2048).includes('-XX:+UseG1GC')&&!L.tuneFlags(8,2048).includes('-XX:+UnlockExperimentalVMOptions')&&!L.tuneFlags(8,2048).some(x=>x.startsWith('-XX:G1NewSize')));
+t('tune: Java 25 adds compact object headers, 21 does not',L.tuneFlags(25,4096).includes('-XX:+UseCompactObjectHeaders')&&!L.tuneFlags(21,4096).includes('-XX:+UseCompactObjectHeaders')&&!L.tuneFlags(17,4096).includes('-XX:+UseCompactObjectHeaders'));
+t('env: Mesa threaded GL on Linux only',L.gameEnv('linux').mesa_glthread==='true'&&Object.keys(L.gameEnv('win32')).length===0);
+t('priority: raised when allowed, quietly false when refused',L.raisePriority(1,{setPriority(){},constants:{priority:{PRIORITY_ABOVE_NORMAL:-7}}})===true&&L.raisePriority(1,{setPriority(){throw new Error('EACCES')},constants:{priority:{PRIORITY_ABOVE_NORMAL:-7}}})===false);
 t('tune: unknown Java gets nothing',L.tuneFlags(undefined,2048).length===0&&L.tuneFlags(7,2048).length===0);
 t('tune: small heap skips the 8M region size',!L.tuneFlags(21,512).includes('-XX:G1HeapRegionSize=8M'));
 t('tune: no unreplaced ${...} and no empty flag',!tuned.args.some(x=>/\$\{/.test(x)||x===''));
