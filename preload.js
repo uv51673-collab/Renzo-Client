@@ -5,6 +5,15 @@ const call = (channel) => async (...args) => {
   try { return await ipcRenderer.invoke(channel, ...args); } catch (err) { return { ok: false, error: `Internal error (${channel}): ${String((err && err.message) || err).slice(0, 200)}` }; }
 };
 
+// Update pill (renderer/updater-ui.js): state comes from the main process, actions are plain calls.
+contextBridge.exposeInMainWorld('frostUpdate', {
+  get: call('update:get'),
+  check: call('update:check'),
+  download: call('update:download'),
+  install: call('update:install'),
+  onState: (fn) => { if (typeof fn === 'function') ipcRenderer.on('update:state', (_e, s) => fn(s)); },
+});
+
 contextBridge.exposeInMainWorld('frost', {
   log: (text) => ipcRenderer.send('app:log', String(text)),
   appInfo: call('app:info'),

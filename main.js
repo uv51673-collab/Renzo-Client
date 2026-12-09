@@ -117,6 +117,22 @@ async function fetchManifest(force) {
   }
 }
 
+// ---- Update pill. Windows / AppImage update themselves at start-up (updater.js); a Linux .deb is handled by debupdate.js.
+const debUpdate = require('./debupdate');
+let debUpd = null;
+const getDebUpd = () => {
+  if (!debUpdate.isDebInstall(app)) return null;
+  return debUpd || (debUpd = debUpdate.createDebUpdater({
+    version: app.getVersion(), dir: path.join(app.getPath('userData'), 'updates'), repo: debUpdate.readRepo(process.resourcesPath), userAgent: `RenzoClient/${app.getVersion()}`,
+    send: (s) => { for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('update:state', s); },
+    relaunch: () => { app.relaunch(); app.exit(0); }, openFolder: (f) => { shell.showItemInFolder(f); },
+  }));
+};
+ipcMain.handle('update:get', () => { const u = getDebUpd(); return u ? u.get() : { status: 'idle', current: app.getVersion() }; });
+ipcMain.handle('update:check', async () => { const u = getDebUpd(); return u ? u.check(true) : { status: 'unavailable', manual: true, current: app.getVersion(), message: 'This install updates itself when the launcher starts.' }; });
+ipcMain.handle('update:download', async () => { const u = getDebUpd(); return u ? u.download() : { ok: false, message: 'Not supported here.' }; });
+ipcMain.handle('update:install', async () => { const u = getDebUpd(); return u ? u.install() : { ok: false, message: 'Not supported here.' }; });
+
 ipcMain.handle('app:openLink', async (_e, url) => {
   if (!require('./links').isAllowedLink(url)) return { ok: false, error: 'That link is not allowed.' };
   try { await shell.openExternal(String(url)); return { ok: true }; } catch (err) { return { ok: false, error: err.message }; }
@@ -420,6 +436,7 @@ if (gotLock) app.whenReady().then(() => {
   splash.step('Starting Renzo Client', 10);
   updateGate = checkForUpdates({ app, splash });
   createWindow();
+  setTimeout(() => { const u = getDebUpd(); if (u) u.check(false).catch(() => {}); }, 4000);   // .deb: look for a newer release a few seconds after start
 });
 let rpcShutdownStarted = false;
 app.on('before-quit', (e) => {

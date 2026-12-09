@@ -5,6 +5,7 @@
 
 // Release notes shown in "What's new". Update this list when you publish a new version.
 const RENZO_NOTES = [
+  { version: '0.1.4', title: 'Renzo Client v0.1.4', text: 'Ubuntu .deb installs can now update themselves: the launcher finds a newer release, downloads it, checks it and installs it with your system password prompt. Click the version number in the sidebar to check any time.' },
   { version: '0.1.3', title: 'Renzo Client v0.1.3', text: 'The Renzo mod is now built for Minecraft 1.21.11, 1.21.10 and 1.21.9, and the right one is installed on Fabric launch. Animated capes: import a PNG with frames stacked top to bottom, preview it in 3D and set the speed (in Minecraft the first frame shows for now). Newest Minecraft (26.x) can be installed and launched, Fabric launches update the loader to the newest stable one, and Java is kept up to date automatically (Java 25 for new versions, rechecked weekly). Backup cancel no longer leaves a half-written file.' },
   { version: '0.1.2', title: 'Renzo Client v0.1.2', text: 'Fabric launches now install the Renzo mod (Right Shift menu) that matches your Minecraft 1.21.x version, plus Fabric API, automatically. New instance page with Content, Worlds, Gallery and Files tabs.' },
   { version: '0.1.1', title: 'Renzo Client v0.1.1', text: 'New account panel on the avatar, a skin card on Home, icon-only Home button, and New instance and Settings buttons at the bottom of the sidebar.' },
