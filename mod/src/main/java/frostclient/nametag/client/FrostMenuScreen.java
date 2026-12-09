@@ -21,8 +21,13 @@ import java.util.function.Supplier;
  * Drawn by hand with fill and drawText only; widgets are invisible hit areas.
  */
 public final class FrostMenuScreen extends Screen {
-    private static final int INK = 0xFF060B1C, SIDE = 0xFF0A1330, PANEL = 0xFF0F1A38, PANEL2 = 0xFF14234A, LINE = 0xFF1F3166, LINE2 = 0xFF2C4690;
-    private static final int TEXT = 0xFFF2F6FF, MUTED = 0xFFA9B8DD, ICE = 0xFF6AA2FF, ICE2 = 0xFF3B7BF5, WARN = 0xFFFACC15, OFFTILE = 0xFF1B2547;
+    private static final int INK = 0xEC060B1C, SIDE = 0xFF0A1330, PANEL = 0xFF0F1A38, PANEL2 = 0xFF14234A, LINE = 0xFF1F3166, LINE2 = 0xFF2C4690;   // INK is a little see-through
+    private static final int TEXT = 0xFFF2F6FF, MUTED = 0xFFA9B8DD, WARN = 0xFFFACC15, OFFTILE = 0xFF1B2547;
+    // accent colours of the "Appearance" list: main and light variant
+    private static final String[] ACCENT_NAMES = { "Blue", "Green", "Purple", "Orange", "Pink" };
+    private static final int[] ACCENT_MAIN = { 0xFF3B7BF5, 0xFF22C55E, 0xFF8B5CF6, 0xFFF59E0B, 0xFFEC4899 };
+    private static final int[] ACCENT_LIGHT = { 0xFF6AA2FF, 0xFF86EFAC, 0xFFC4B5FD, 0xFFFCD34D, 0xFFF9A8D4 };
+    private static int ICE2 = ACCENT_MAIN[0], ICE = ACCENT_LIGHT[0];
     private static final int SB_W = 112, ROW_H = 32, GAP = 8, PAD = 10, ROW_STEP = 20, ROW_SH = 18;
     private static final String[] PRESETS = { "Minimal", "PvP", "Explorer", "Safe", "Save mine", "Load mine", "Reset all" };
     private static final String[] SORTS = { "Default", "A-Z", "On first" };
@@ -45,9 +50,9 @@ public final class FrostMenuScreen extends Screen {
 
     private Modules.Mod open;          // settings view when not null
     private final List<Row> rows = new ArrayList<>();
-    private boolean presetOpen, focusSearch, resetArmed;
+    private boolean presetOpen, accentOpen, focusSearch, resetArmed;
     private int px, py, pw, ph, ty, rowTop, rowCols, rowsPerCol, rowW;
-    private int sbStep, sbLibY, sbCatY, editY, presetY, enableX, disableX, btnW1, btnW2, popX, popY;
+    private int sbStep, sbLibY, sbCatY, editY, presetY, appearY, accX, accY, enableX, disableX, btnW1, btnW2, popX, popY;
     private final int[] sbY = new int[Modules.CATS.length + 2];
     private final int[] sortX = new int[SORTS.length], sortW = new int[SORTS.length];
     private TextFieldWidget search;
@@ -87,23 +92,25 @@ public final class FrostMenuScreen extends Screen {
         else if (sort == 2) shown.sort((a, b) -> Boolean.compare(cfg.isOn(b.id), cfg.isOn(a.id)));   // stable: keeps the default order inside each group
     }
 
-    private void select(int s) { sel = s; scroll = 0; open = null; presetOpen = false; refresh(); }
+    private void select(int s) { sel = s; scroll = 0; open = null; presetOpen = accentOpen = false; refresh(); }
 
     private void setAll(boolean on) {
         FrostConfig c = FrostConfig.get();
         for (Modules.Mod m : shown) c.setOn(m.id, on);
-        FrostConfig.save(); presetOpen = false; refresh();
+        FrostConfig.save(); presetOpen = accentOpen = false; refresh();
     }
 
     @Override
     protected void init() {
+        int ai = Math.max(0, Math.min(ACCENT_MAIN.length - 1, FrostConfig.get().accent));
+        ICE2 = ACCENT_MAIN[ai]; ICE = ACCENT_LIGHT[ai];
         pw = Math.min(660, width - 16); ph = Math.min(390, height - 16);
         px = (width - pw) / 2; py = (height - ph) / 2;
         int cx = px + SB_W + PAD, cw = pw - SB_W - 2 * PAD;
 
         hit(px + pw - 22, py + 8, 14, 14, this::close);
         initSidebar();
-        ty = py + 36;
+        ty = py + 38;
         if (open != null) { ty = py + 14; initSettings(cx, cw); return; }
 
         if (presetOpen) {   // dropdown first so it wins clicks over the rows
@@ -111,8 +118,15 @@ public final class FrostMenuScreen extends Screen {
                 final int p = i;
                 hit(popX, popY + i * 15, 80, 14, () -> {
                     if (p == 6 && !resetArmed) { resetArmed = true; refresh(); return; }   // first click asks, the popup stays open
-                    preset(p); presetOpen = false; refresh();
+                    preset(p); presetOpen = accentOpen = false; refresh();
                 });
+            }
+        }
+
+        if (accentOpen) {
+            for (int i = 0; i < ACCENT_NAMES.length; i++) {
+                final int ai2 = i;
+                hit(accX, accY + i * 15, 80, 14, () -> { FrostConfig.get().accent = ai2; FrostConfig.save(); accentOpen = false; refresh(); });
             }
         }
 
@@ -123,7 +137,7 @@ public final class FrostMenuScreen extends Screen {
         for (int i = 0; i < SORTS.length; i++) {
             final int sIdx = i;
             sortX[i] = x; sortW[i] = textRenderer.getWidth(SORTS[i]) + 12;
-            hit(x, ty + 1, sortW[i], 14, () -> { sort = sIdx; scroll = 0; presetOpen = false; refresh(); });
+            hit(x, ty + 1, sortW[i], 14, () -> { sort = sIdx; scroll = 0; presetOpen = accentOpen = false; refresh(); });
             x += sortW[i];
         }
         btnW2 = textRenderer.getWidth("Disable all") + 12; btnW1 = textRenderer.getWidth("Enable all") + 12;
@@ -145,21 +159,22 @@ public final class FrostMenuScreen extends Screen {
             int k = i - from;
             int rx = cx + (k / rpc) * (panelW + GAP), ry = listTop + (k % rpc) * ROW_H;
             hit(rx + panelW - 66, ry + 3, 14, 12, () -> {
-                FrostConfig c = FrostConfig.get(); c.setFav(m.id, !c.isFav(m.id)); FrostConfig.save(); presetOpen = false; refresh();
+                FrostConfig c = FrostConfig.get(); c.setFav(m.id, !c.isFav(m.id)); FrostConfig.save(); presetOpen = accentOpen = false; refresh();
             });
             if (m.settings.length > 0 || m.layout) {
-                hit(rx + panelW - 50, ry + 3, 18, 12, () -> { open = m; presetOpen = false; refresh(); });
+                hit(rx + panelW - 50, ry + 3, 18, 12, () -> { open = m; presetOpen = accentOpen = false; refresh(); });
             }
             hit(rx, ry, panelW, ROW_H, () -> {
                 FrostConfig c = FrostConfig.get(); boolean on = !c.isOn(m.id);
-                c.setOn(m.id, on); FrostConfig.save(); presetOpen = false; setFocused(null);
+                c.setOn(m.id, on); FrostConfig.save(); presetOpen = accentOpen = false; setFocused(null);
                 if (on && m.cls == Modules.YELLOW) Stats.notify(m.name + ": check your server's rules");
             });
         }
     }
 
     private void initSidebar() {
-        presetY = py + ph - 8 - 18; editY = presetY - 21;
+        boolean compact = ph < 250;   // small windows: no room for a third bottom row, Appearance becomes a small button next to the close button
+        appearY = py + ph - 8 - 18; presetY = compact ? appearY : appearY - 21; editY = presetY - 21;
         int n = 3 + Modules.CATS.length - 1;
         int y0 = py + 50;
         sbStep = Math.max(10, Math.min(18, (editY - 6 - y0 - 24) / n));
@@ -188,7 +203,10 @@ public final class FrostMenuScreen extends Screen {
         }
         popX = px + SB_W + 2; popY = presetY + 18 - PRESETS.length * 15;
         hit(px + 6, editY, SB_W - 12, 18, () -> { if (client != null) client.setScreen(new FrostHudEditor()); });
-        hit(px + 6, presetY, SB_W - 12, 18, () -> { open = null; presetOpen = !presetOpen; resetArmed = false; refresh(); });
+        accX = compact ? px + pw - 84 : px + SB_W + 2; accY = compact ? py + 24 : appearY + 18 - ACCENT_NAMES.length * 15;
+        if (compact) hit(px + pw - 40, py + 8, 14, 14, () -> { open = null; presetOpen = false; accentOpen = !accentOpen; refresh(); });
+        else hit(px + 6, appearY, SB_W - 12, 18, () -> { open = null; presetOpen = false; accentOpen = !accentOpen; refresh(); });
+        hit(px + 6, presetY, SB_W - 12, 18, () -> { open = null; accentOpen = false; presetOpen = !presetOpen; resetArmed = false; refresh(); });
     }
 
     // ---------------------------------------------------------------- settings view
@@ -254,25 +272,61 @@ public final class FrostMenuScreen extends Screen {
 
     // ---------------------------------------------------------------- drawing
     private static void border(DrawContext ctx, int x, int y, int w, int h, int col) { FrostHud.border(ctx, x, y, w, h, col); }
+    /** Row i (0 = top) of a rounded corner of radius r: how many pixels the shape is pulled in from the left edge. */
+    private static int inset(int r, int i) {
+        double dy = r - i - 0.5;
+        return r - (int) Math.round(Math.sqrt(r * r - dy * dy));
+    }
+
+    /** Filled rectangle with rounded corners (radius r), made of 1px rows. */
+    private static void rr(DrawContext ctx, int x, int y, int w, int h, int r, int col) {
+        if (r <= 0 || w < 2 * r || h < 2 * r) { ctx.fill(x, y, x + w, y + h, col); return; }
+        for (int i = 0; i < r; i++) {
+            int a = inset(r, i);
+            ctx.fill(x + a, y + i, x + w - a, y + i + 1, col);
+            ctx.fill(x + a, y + h - 1 - i, x + w - a, y + h - i, col);
+        }
+        ctx.fill(x, y + r, x + w, y + h - r, col);
+    }
+
+    /** 1px outline that follows the rounded corners (drawn on top of an rr of the same size). */
+    private static void ring(DrawContext ctx, int x, int y, int w, int h, int r, int col) {
+        if (r <= 0 || w < 2 * r + 2 || h < 2 * r + 2) { FrostHud.border(ctx, x, y, w, h, col); return; }
+        for (int i = 0; i < r; i++) {
+            int a = inset(r, i);
+            if (i == 0) {
+                ctx.fill(x + a, y, x + w - a, y + 1, col);
+                ctx.fill(x + a, y + h - 1, x + w - a, y + h, col);
+            } else {
+                int b = Math.max(a + 1, inset(r, i - 1));
+                ctx.fill(x + a, y + i, x + b, y + i + 1, col); ctx.fill(x + w - b, y + i, x + w - a, y + i + 1, col);
+                ctx.fill(x + a, y + h - 1 - i, x + b, y + h - i, col); ctx.fill(x + w - b, y + h - 1 - i, x + w - a, y + h - i, col);
+            }
+        }
+        ctx.fill(x, y + r, x + 1, y + h - r, col);
+        ctx.fill(x + w - 1, y + r, x + w, y + h - r, col);
+    }
+
+    private static void box(DrawContext ctx, int x, int y, int w, int h, int r, int fill, int line) { rr(ctx, x, y, w, h, r, fill); ring(ctx, x, y, w, h, r, line); }
+
     private static boolean in(int mx, int my, int x, int y, int w, int h) { return mx >= x && mx < x + w && my >= y && my < y + h; }
 
     private void pill(DrawContext ctx, TextRenderer tr, int x, int y, int w, int h, String label, boolean hover, boolean strong) {
-        ctx.fill(x, y, x + w, y + h, hover ? PANEL2 : PANEL);
-        border(ctx, x, y, w, h, strong ? ICE2 : hover ? LINE2 : LINE);
+        box(ctx, x, y, w, h, 3, hover ? PANEL2 : PANEL, strong ? ICE2 : hover ? LINE2 : LINE);
         ctx.drawText(tr, label, x + (w - tr.getWidth(label)) / 2, y + (h - 8) / 2, strong ? ICE : TEXT, false);
     }
 
     /** Coloured rounded-looking tile with a 9x9 icon in it. */
     private static void tile(DrawContext ctx, int x, int y, int size, int fill, String icon, int iconColor) {
-        ctx.fill(x, y, x + size, y + size, fill);
+        rr(ctx, x, y, size, size, size >= 20 ? 4 : 3, fill);
         Icons.draw(ctx, icon, x + (size - 9) / 2, y + (size - 9) / 2, 1, iconColor);
     }
 
     /** On/off switch, 22x10. */
     private static void toggle(DrawContext ctx, int x, int y, boolean on, int onColor) {
-        ctx.fill(x, y, x + 22, y + 10, on ? onColor : LINE);
+        rr(ctx, x, y, 22, 10, 5, on ? onColor : LINE);
         int kx = on ? x + 13 : x + 1;
-        ctx.fill(kx, y + 1, kx + 8, y + 9, on ? 0xFFFFFFFF : MUTED);
+        rr(ctx, kx, y + 1, 8, 8, 4, on ? 0xFFFFFFFF : MUTED);
     }
 
     private static void star(DrawContext ctx, int x, int y, int color) {
@@ -294,28 +348,34 @@ public final class FrostMenuScreen extends Screen {
         TextRenderer tr = textRenderer;
         FrostConfig cfg = FrostConfig.get();
         float k = Math.min(1f, (System.nanoTime() - openedAt) / 150_000_000f);   // 150 ms fade-in of the dim layer
-        ctx.fill(0, 0, width, height, ((int) (0x88 * k) << 24));
-        ctx.fill(px, py, px + pw, py + ph, INK);
-        border(ctx, px, py, pw, ph, LINE2);
+        ctx.fill(0, 0, width, height, ((int) (0x70 * k) << 24));
+        rr(ctx, px, py, pw, ph, 6, INK);   // INK is slightly see-through: the game shows faintly behind the menu
 
         renderSidebar(ctx, tr, cfg, mx, my);
 
         // close button (top right)
         boolean xh = in(mx, my, px + pw - 22, py + 8, 14, 14);
-        ctx.fill(px + pw - 22, py + 8, px + pw - 8, py + 22, xh ? PANEL2 : PANEL);
-        border(ctx, px + pw - 22, py + 8, 14, 14, xh ? LINE2 : LINE);
+        box(ctx, px + pw - 22, py + 8, 14, 14, 4, xh ? PANEL2 : PANEL, xh ? LINE2 : LINE);
         ctx.drawText(tr, "x", px + pw - 17, py + 11, xh ? ICE : MUTED, false);
+        if (ph < 250) {   // compact: Appearance is a small accent swatch next to the close button
+            boolean ah = in(mx, my, px + pw - 40, py + 8, 14, 14) || accentOpen;
+            box(ctx, px + pw - 40, py + 8, 14, 14, 4, ah ? PANEL2 : PANEL, ah ? ICE2 : LINE);
+            rr(ctx, px + pw - 36, py + 12, 6, 6, 2, ICE2);
+        }
 
         int cx = px + SB_W + PAD, cw = pw - SB_W - 2 * PAD;
         if (open != null) renderSettings(ctx, tr, mx, my, cx);
         else renderList(ctx, tr, cfg, mx, my, cx, cw);
         super.render(ctx, mx, my, delta);
         if (open == null && presetOpen) renderPresets(ctx, tr, mx, my);   // on top of the rows
+        if (open == null && accentOpen) renderAccent(ctx, tr, mx, my);
     }
 
     private void renderSidebar(DrawContext ctx, TextRenderer tr, FrostConfig cfg, int mx, int my) {
-        ctx.fill(px + 1, py + 1, px + SB_W, py + ph - 1, SIDE);
+        rr(ctx, px, py, SB_W, ph, 6, SIDE);
+        ctx.fill(px + SB_W - 6, py, px + SB_W, py + ph, SIDE);   // square right edge, only the outer corners are round
         ctx.fill(px + SB_W, py + 1, px + SB_W + 1, py + ph - 1, LINE);
+        ring(ctx, px, py, pw, ph, 6, LINE2);
         Text logo = FrostLogo.get();
         int tx = px + 10;
         if (logo != null) { ctx.drawText(tr, logo, tx, py + 10, 0xFFFFFFFF, false); tx += 40; }
@@ -330,8 +390,8 @@ public final class FrostMenuScreen extends Screen {
             String label = s < 3 ? LIBRARY[s] : Modules.CATS[s - 2];
             String ic = s < 3 ? LIB_ICON[s] : CAT_ICON[s - 2];
             int col = s < 3 ? LIB_COL[s] : CAT_COL[s - 2];
-            if (on) ctx.fill(px + 6, y, px + SB_W - 6, y + h, ICE2);
-            else if (hv) ctx.fill(px + 6, y, px + SB_W - 6, y + h, PANEL2);
+            if (on) rr(ctx, px + 6, y, SB_W - 12, h, 4, ICE2);
+            else if (hv) rr(ctx, px + 6, y, SB_W - 12, h, 4, PANEL2);
             int ts = Math.min(12, h - 2);
             tile(ctx, px + 9, y + (h - ts) / 2, ts, col, ic, 0xFFFFFFFF);
             int ty2 = y + (h - 8) / 2;
@@ -341,11 +401,11 @@ public final class FrostMenuScreen extends Screen {
         }
         navRow(ctx, tr, editY, "HUD editor", "map", 0xFF3B82F6, in(mx, my, px + 6, editY, SB_W - 12, 18), false);
         navRow(ctx, tr, presetY, "Presets", "repeater", 0xFFEC4899, in(mx, my, px + 6, presetY, SB_W - 12, 18), presetOpen);
+        if (ph >= 250) navRow(ctx, tr, appearY, "Appearance", "painting", ICE2, in(mx, my, px + 6, appearY, SB_W - 12, 18), accentOpen);
     }
 
     private void navRow(DrawContext ctx, TextRenderer tr, int y, String label, String icon, int col, boolean hv, boolean active) {
-        ctx.fill(px + 6, y, px + SB_W - 6, y + 18, hv || active ? PANEL2 : PANEL);
-        border(ctx, px + 6, y, SB_W - 12, 18, active ? ICE2 : hv ? LINE2 : LINE);
+        box(ctx, px + 6, y, SB_W - 12, 18, 5, hv || active ? PANEL2 : PANEL, active ? ICE2 : hv ? LINE2 : LINE);
         tile(ctx, px + 9, y + 3, 12, col, icon, 0xFFFFFFFF);
         ctx.drawText(tr, label, px + 26, y + 5, TEXT, false);
         ctx.drawText(tr, ">", px + SB_W - 16, y + 5, MUTED, false);
@@ -355,10 +415,20 @@ public final class FrostMenuScreen extends Screen {
         for (int i = 0; i < PRESETS.length; i++) {
             int y = popY + i * 15;
             boolean hv = in(mx, my, popX, y, 80, 14);
-            ctx.fill(popX, y, popX + 80, y + 14, hv ? PANEL2 : PANEL);
-            border(ctx, popX, y, 80, 14, hv ? ICE2 : LINE2);
+            box(ctx, popX, y, 80, 14, 3, hv ? PANEL2 : PANEL, hv ? ICE2 : LINE2);
             String label = i == 6 && resetArmed ? "Sure?" : PRESETS[i];
             ctx.drawText(tr, label, popX + (80 - tr.getWidth(label)) / 2, y + 3, hv ? ICE : i == 6 ? WARN : TEXT, false);
+        }
+    }
+
+    private void renderAccent(DrawContext ctx, TextRenderer tr, int mx, int my) {
+        int cur = Math.max(0, Math.min(ACCENT_MAIN.length - 1, FrostConfig.get().accent));
+        for (int i = 0; i < ACCENT_NAMES.length; i++) {
+            int y = accY + i * 15;
+            boolean hv = in(mx, my, accX, y, 80, 14);
+            box(ctx, accX, y, 80, 14, 3, hv ? PANEL2 : PANEL, i == cur ? ACCENT_MAIN[i] : hv ? LINE2 : LINE);
+            rr(ctx, accX + 5, y + 4, 6, 6, 2, ACCENT_MAIN[i]);
+            ctx.drawText(tr, ACCENT_NAMES[i], accX + 16, y + 3, i == cur ? TEXT : hv ? TEXT : MUTED, false);
         }
     }
 
@@ -374,25 +444,26 @@ public final class FrostMenuScreen extends Screen {
 
     private void renderList(DrawContext ctx, TextRenderer tr, FrostConfig cfg, int mx, int my, int cx, int cw) {
         String title = sel < 3 ? LIBRARY[sel] : Modules.CATS[sel - 2];
-        ctx.drawText(tr, title, cx, py + 10, TEXT, true);
+        Gfx.push(ctx, cx, py + 8, 1.5f);   // big title
+        ctx.drawText(tr, title, 0, 0, TEXT, true);
+        Gfx.pop(ctx);
         int onCount = count(cfg, 2);
-        ctx.drawText(tr, onCount + " of " + Modules.ALL.size() + " on", cx, py + 22, MUTED, false);
-        legend(ctx, tr, px + pw - 30, py + 22);
+        ctx.drawText(tr, onCount + " of " + Modules.ALL.size() + " on", cx, py + 24, MUTED, false);
+        legend(ctx, tr, px + pw - 30, py + 24);
 
         // sort: one segmented track
         int trackW = 0; for (int i = 0; i < SORTS.length; i++) trackW += sortW[i];
-        ctx.fill(cx, ty, cx + trackW + 4, ty + 16, PANEL);
-        border(ctx, cx, ty, trackW + 4, 16, LINE);
+        box(ctx, cx, ty, trackW + 4, 16, 5, PANEL, LINE);
         for (int i = 0; i < SORTS.length; i++) {
             boolean act = i == sort, hv = in(mx, my, sortX[i], ty + 1, sortW[i], 14);
-            if (act) ctx.fill(sortX[i], ty + 2, sortX[i] + sortW[i], ty + 14, PANEL2);
+            if (act) rr(ctx, sortX[i], ty + 2, sortW[i], 12, 4, PANEL2);
             ctx.drawText(tr, SORTS[i], sortX[i] + 6, ty + 4, act ? TEXT : hv ? TEXT : MUTED, false);
         }
         pill(ctx, tr, enableX, ty, btnW1, 16, "Enable all", in(mx, my, enableX, ty, btnW1, 16), false);
         pill(ctx, tr, disableX, ty, btnW2, 16, "Disable all", in(mx, my, disableX, ty, btnW2, 16), false);
 
         int from = scroll, to = Math.min(shown.size(), from + per);
-        boolean menuOver = presetOpen && in(mx, my, popX, popY, 80, PRESETS.length * 15);
+        boolean menuOver = (presetOpen && in(mx, my, popX, popY, 80, PRESETS.length * 15)) || (accentOpen && in(mx, my, accX, accY, 80, ACCENT_NAMES.length * 15));
         if (shown.isEmpty()) {
             String none = sel == 1 ? "No favorites yet. Click the star on a module." : sel == 2 ? "No module is switched on." : "No module matches your search.";
             ctx.drawText(tr, none, cx, listTop + 6, MUTED, false);
@@ -402,8 +473,7 @@ public final class FrostMenuScreen extends Screen {
             int n = Math.max(0, Math.min(rpc, to - from - c * rpc));
             if (n == 0) continue;
             int x = cx + c * (panelW + GAP);
-            ctx.fill(x, listTop, x + panelW, listTop + n * ROW_H, PANEL);
-            border(ctx, x, listTop, panelW, n * ROW_H, LINE);
+            box(ctx, x, listTop, panelW, n * ROW_H, 5, PANEL, LINE);
         }
         for (int i = from; i < to; i++) {
             Modules.Mod m = shown.get(i);
@@ -411,7 +481,7 @@ public final class FrostMenuScreen extends Screen {
             int x = cx + (k / rpc) * (panelW + GAP), y = listTop + (k % rpc) * ROW_H;
             boolean on = cfg.isOn(m.id), hidden = on && cfg.isBlocked(Stats.serverKey, m.id), fav = cfg.isFav(m.id);
             boolean hv = in(mx, my, x, y, panelW, ROW_H) && !menuOver;
-            if (hv) ctx.fill(x + 1, y + 1, x + panelW - 1, y + ROW_H - 1, PANEL2);
+            if (hv) rr(ctx, x + 1, y + 1, panelW - 2, ROW_H - 2, 4, PANEL2);
             if (k % rpc != rpc - 1 && i != to - 1) ctx.fill(x + 1, y + ROW_H - 1, x + panelW - 1, y + ROW_H, LINE);
             tile(ctx, x + 6, y + 5, 22, on ? CAT_COL[m.cat] : OFFTILE, m.icon, on ? 0xFFFFFFFF : MUTED);
             int tw = panelW - 34 - (hv || fav ? 72 : 36);   // the star (favorites) and dots (hover) take room only when shown
@@ -426,8 +496,7 @@ public final class FrostMenuScreen extends Screen {
             if (hv && (m.settings.length > 0 || m.layout)) {
                 int gx = x + panelW - 50, gy = y + 3;
                 boolean gh = in(mx, my, gx, gy, 18, 12) && !menuOver;
-                ctx.fill(gx, gy, gx + 18, gy + 12, gh ? PANEL2 : INK);
-                border(ctx, gx, gy, 18, 12, gh ? LINE2 : LINE);
+                box(ctx, gx, gy, 18, 12, 3, gh ? PANEL2 : PANEL, gh ? LINE2 : LINE);
                 int gc = gh ? ICE : MUTED, dy = gy + 5;
                 ctx.fill(gx + 4, dy, gx + 6, dy + 2, gc); ctx.fill(gx + 8, dy, gx + 10, dy + 2, gc); ctx.fill(gx + 12, dy, gx + 14, dy + 2, gc);
             }
@@ -459,8 +528,7 @@ public final class FrostMenuScreen extends Screen {
             Row r = rows.get(i);
             int x = cx + (i / rowsPerCol) * (rowW + GAP), ry = rowTop + (i % rowsPerCol) * ROW_STEP;
             boolean hv = in(mx, my, x, ry, rowW, ROW_SH);
-            ctx.fill(x, ry, x + rowW, ry + ROW_SH, hv ? PANEL2 : PANEL);
-            border(ctx, x, ry, rowW, ROW_SH, hv ? LINE2 : LINE);
+            box(ctx, x, ry, rowW, ROW_SH, 4, hv ? PANEL2 : PANEL, hv ? LINE2 : LINE);
             ctx.drawText(tr, r.label, x + 8, ry + 5, TEXT, false);
             String v = r.value.get();
             ctx.drawText(tr, v, x + rowW - 8 - tr.getWidth(v), ry + 5, r.on.get() ? ICE : MUTED, false);

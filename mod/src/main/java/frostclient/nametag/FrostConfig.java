@@ -22,6 +22,7 @@ public final class FrostConfig {
     public List<Waypoint> waypoints = new ArrayList<>();
     public Set<String> blocked = new HashSet<>();                 // "server|module": hidden on that server
     public Set<String> favorites = new HashSet<>();                // module ids starred in the menu
+    public int accent = 0;                                         // menu accent colour (index into the menu's list)
     public Map<String, Boolean> customEnabled;                     // saved profile
     public Map<String, Integer> customOpts;
     /** Bumped on every change, so cached HUD layouts only rebuild when something actually changed. */
