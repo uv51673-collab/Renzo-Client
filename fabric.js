@@ -46,6 +46,11 @@ function createFabric({ installer, metaBase = 'https://meta.fabricmc.net' }) {
     } catch (err) { return { ok: false, error: String(err.message || err) }; }
   }
 
+  /** Newest stable loader version for a Minecraft version, or null (offline / not published). Never throws. */
+  async function latest(mcId, signal = new AbortController().signal) {
+    try { const list = await loaders(mcId, signal); const best = list.find((x) => x.stable) || list[0]; return best ? best.version : null; } catch { return null; }
+  }
+
   // Needs the vanilla version to be installed already.
   async function install(mcId, o = {}) {
     const signal = o.signal || new AbortController().signal;
@@ -107,7 +112,7 @@ function createFabric({ installer, metaBase = 'https://meta.fabricmc.net' }) {
     return { id, loaderVersion: pick.version };
   }
 
-  return { info, install, loaders };
+  return { info, install, loaders, latest };
 }
 
 module.exports = { createFabric, mavenPath };

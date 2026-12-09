@@ -31,5 +31,25 @@ const fakeExtract = (layout = true) => async (_a, dest) => { if (layout) { fs.mk
   t('network error gives a calm message', !r.ok && /offline/.test(r.error));
   r = await ja.ensure({ major: 17, dir, platform: 'darwin', arch: 'x64' });
   t('unsupported system says so', !r.ok && /not available/.test(r.error));
+  // recommended (newest safe) Java
+  t('recommended: 21+ -> 25, 17 -> 21, 8/16 stay exact', ja.recommendedMajor(21) === 25 && ja.recommendedMajor(25) === 25 && ja.recommendedMajor(17) === 21 && ja.recommendedMajor(16) === 16 && ja.recommendedMajor(8) === 8 && ja.recommendedMajor(0) === null);
+  // weekly refresh of the managed copy
+  const DAY = 24 * 3600 * 1000; const T0 = 1_800_000_000_000;
+  const ans = (rel) => [{ release_name: rel, binary: { package: { link: 'https://github.com/a/jre.tar.gz', name: 'jre.tar.gz', checksum: SUM } } }];
+  dir = mkdir();
+  r = await ja.ensure({ major: 25, dir, platform: 'linux', arch: 'x64', fetchJson: async () => ans('jdk-25+1'), download: async () => SUM, extract: fakeExtract(), now: T0 });
+  t('fresh install writes a release stamp', r.ok && JSON.parse(fs.readFileSync(path.join(dir, 'temurin-25', '.renzo-java.json'), 'utf8')).release === 'jdk-25+1');
+  called = false;
+  r = await ja.ensure({ major: 25, dir, platform: 'linux', arch: 'x64', refresh: true, now: T0 + 2 * DAY, fetchJson: async () => { called = true; return ans('jdk-25+2'); }, download: async () => SUM, extract: fakeExtract() });
+  t('refresh within a week asks nothing', r.ok && r.reused && !called);
+  let dl = 0;
+  r = await ja.ensure({ major: 25, dir, platform: 'linux', arch: 'x64', refresh: true, now: T0 + 8 * DAY, fetchJson: async () => ans('jdk-25+1'), download: async () => { dl++; return SUM; }, extract: fakeExtract() });
+  t('after a week, same build: no download, stamp renewed', r.ok && r.reused && dl === 0 && JSON.parse(fs.readFileSync(path.join(dir, 'temurin-25', '.renzo-java.json'), 'utf8')).checkedAt === T0 + 8 * DAY);
+  r = await ja.ensure({ major: 25, dir, platform: 'linux', arch: 'x64', refresh: true, now: T0 + 16 * DAY, fetchJson: async () => ans('jdk-25+9'), download: async () => { dl++; return SUM; }, extract: fakeExtract() });
+  t('newer build is downloaded and replaces the old one', r.ok && r.updated && dl === 1 && JSON.parse(fs.readFileSync(path.join(dir, 'temurin-25', '.renzo-java.json'), 'utf8')).release === 'jdk-25+9' && fs.readdirSync(dir).every((n) => !n.includes('.old-')));
+  r = await ja.ensure({ major: 25, dir, platform: 'linux', arch: 'x64', refresh: true, now: T0 + 30 * DAY, fetchJson: async () => { throw new Error('offline'); }, download: async () => SUM, extract: fakeExtract() });
+  t('refresh offline keeps the Java that works', r.ok && r.reused && /offline/.test(r.refreshError || '') && fs.existsSync(path.join(dir, 'temurin-25', 'bin', 'java')));
+  r = await ja.ensure({ major: 25, dir, platform: 'linux', arch: 'x64', refresh: true, now: T0 + 40 * DAY, fetchJson: async () => ans('jdk-25+10'), download: async () => 'c'.repeat(64), extract: fakeExtract() });
+  t('refresh with a bad checksum leaves the old Java in place', !r.ok && fs.existsSync(path.join(dir, 'temurin-25', 'bin', 'java')));
   console.log(fail ? `\n${fail} FAILED` : '\njavaauto: all passed'); process.exit(fail ? 1 : 0);
 })();

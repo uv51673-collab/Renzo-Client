@@ -59,6 +59,11 @@ t('known vanilla offline id for "Notch" is correct',L.offlineUuid('Notch')==='b5
 // Java choice
 const R=[{path:'/j21',major:21,is64:true},{path:'/j17',major:17,is64:true},{path:'/j8',major:8,is64:false}];
 t('picks the closest new-enough Java',L.chooseJava(R,null,17).runtime.path==='/j17'&&L.chooseJava(R,null,21).runtime.path==='/j21'&&L.chooseJava(R,null,8).runtime.path==='/j17');
+{ const R2=[{path:'/j17',major:17,is64:true},{path:'/j21',major:21,is64:true},{path:'/j25',major:25,is64:true}];
+t('wanted Java is used when present (21 needs -> 25)',L.chooseJava(R2,null,21,25).runtime.path==='/j25');
+t('wanted Java 21 for a 17 game',L.chooseJava(R2,null,17,21).runtime.path==='/j21');
+t('wanted Java missing -> falls back to the closest that fits',L.chooseJava(R,null,21,25).runtime.path==='/j21');
+t('a Java picked by hand still wins over the wanted one',L.chooseJava(R2,'/j17',17,21).runtime.path==='/j17'); }
 t('no Java new enough -> clear error',!L.chooseJava(R,null,25).ok&&/Java 25/.test(L.chooseJava(R,null,25).error));
 t('chosen Java that is too old -> error, not a silent switch',!L.chooseJava(R,'/j8',17).ok);
 t('prefers 64-bit over 32-bit',L.chooseJava([{path:'/a32',major:17,is64:false},{path:'/a64',major:17,is64:true}],null,17).runtime.path==='/a64');

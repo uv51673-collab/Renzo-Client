@@ -33,6 +33,7 @@ const fail=async(fn)=>{try{await fn();return null}catch(e){return e}};
 
  // info
  let i=await fab.info('9.9.9'); t('info: available, prefers the stable loader over a newer beta',i.ok&&i.available&&i.version==='0.16.5',JSON.stringify(i));
+ t('latest: newest stable loader version, null when none/offline',await fab.latest('9.9.9')==='0.16.5'&&await fab.latest('0.0.1')===null&&await fab.latest('1.2.3')===null);
  i=await fab.info('0.0.1'); t('info: empty list means not available',i.ok&&!i.available);
  i=await fab.info('1.2.3'); t('info: unknown version (HTTP 404) means not available, not an error',i.ok&&!i.available,JSON.stringify(i));
  // needs vanilla first

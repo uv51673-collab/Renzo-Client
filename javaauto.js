@@ -28,6 +28,17 @@ function pickMajor(need) {
   return null;
 }
 
+// The Java we recommend for a game that needs `need`: the newest LTS that is safe for it. 26.x and 1.20.5+ (need 21+) run on
+// Java 25, 1.18-1.20.4 (need 17) on 21. Older versions (8, 16) keep exactly what Mojang asks, because newer Java breaks them.
+function recommendedMajor(need) {
+  const n = Number(need);
+  if (!Number.isInteger(n) || n < 1) return null;
+  if (n >= 21) return n <= 25 ? 25 : null;
+  if (n >= 17) return 21;
+  return pickMajor(n);
+}
+const REFRESH_MS = 7 * 24 * 3600 * 1000;
+
 async function defaultJson(url, userAgent) {
   const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 20000);
   try {
@@ -65,18 +76,25 @@ function defaultExtract(archive, destDir) {
   });
 }
 
-async function ensure({ major, dir, userAgent = 'RenzoClient', platform, arch, fetchJson = defaultJson, download = defaultDownload, extract = defaultExtract, onProgress, exeName }) {
+async function ensure({ major, dir, userAgent = 'RenzoClient', platform, arch, fetchJson = defaultJson, download = defaultDownload, extract = defaultExtract, onProgress, exeName, refresh = false, now = Date.now() }) {
   const want = pickMajor(major);
   if (!want) return { ok: false, error: `No downloadable Java ${major} is available.` };
   const pi = platformInfo(platform, arch);
   if (!pi) return { ok: false, error: 'Automatic Java download is not available for this system. Install Java manually (see Settings).' };
   const final = path.join(dir, `temurin-${want}`);
   const exe = exeName || (pi.os === 'windows' ? 'java.exe' : 'java');
-  if (fs.existsSync(path.join(final, 'bin', exe))) return { ok: true, major: want, path: path.join(final, 'bin', exe), reused: true };
+  const have = fs.existsSync(path.join(final, 'bin', exe));
+  const stampFile = path.join(final, '.renzo-java.json');
+  const readStamp = () => { try { return JSON.parse(fs.readFileSync(stampFile, 'utf8')); } catch { return {}; } };
+  const reuse = (extra = {}) => ({ ok: true, major: want, path: path.join(final, 'bin', exe), reused: true, ...extra });
+  if (have && !refresh) return reuse();
+  if (have && refresh && now - (Number(readStamp().checkedAt) || 0) < REFRESH_MS) return reuse();   // checked within the last week
   const tmp = path.join(dir, `.temurin-${want}-tmp-${process.pid}`);
   try {
     const url = `https://${API_HOST}/v3/assets/latest/${want}/hotspot?architecture=${pi.cpu}&image_type=jre&os=${pi.os}&vendor=eclipse`;
     const list = await fetchJson(url, userAgent);
+    const release = String((Array.isArray(list) && list[0] && list[0].release_name) || '');
+    if (have && release && readStamp().release === release) { try { fs.writeFileSync(stampFile, JSON.stringify({ release, checkedAt: now })); } catch { /* only a note */ } return reuse(); }   // already the newest build
     const pkg = Array.isArray(list) && list[0] && list[0].binary && list[0].binary.package;
     const sum = pkg && String(pkg.checksum || '').toLowerCase();
     if (!pkg || !hostOk(pkg.link) || !/^[0-9a-f]{64}$/.test(sum) || !/\.(tar\.gz|zip)$/.test(String(pkg.name || ''))) return { ok: false, error: 'Adoptium sent an answer we do not trust, so nothing was downloaded.' };
@@ -87,12 +105,17 @@ async function ensure({ major, dir, userAgent = 'RenzoClient', platform, arch, f
     const unpack = path.join(tmp, 'x'); await fsp.mkdir(unpack);
     await extract(archive, unpack);
     if (!fs.existsSync(path.join(unpack, 'bin', exe))) return { ok: false, error: 'The Java package had an unexpected layout.' };
-    await fsp.rm(final, { recursive: true, force: true });
-    await fsp.rename(unpack, final);
-    return { ok: true, major: want, path: path.join(final, 'bin', exe) };
+    const aside = `${final}.old-${process.pid}`;
+    await fsp.rm(aside, { recursive: true, force: true });
+    if (have) await fsp.rename(final, aside);                    // keep the working copy until the new one is in place
+    try { await fsp.rename(unpack, final); } catch (e) { if (have) await fsp.rename(aside, final).catch(() => {}); throw e; }
+    await fsp.rm(aside, { recursive: true, force: true }).catch(() => {});
+    try { fs.writeFileSync(path.join(final, '.renzo-java.json'), JSON.stringify({ release, checkedAt: now })); } catch { /* only a note */ }
+    return { ok: true, major: want, path: path.join(final, 'bin', exe), updated: have };
   } catch (err) {
+    if (have) return reuse({ refreshError: String((err && err.message) || err).slice(0, 200) });   // an update that fails never breaks the Java we already have
     return { ok: false, error: `Could not get Java ${want} automatically: ${String((err && err.message) || err).slice(0, 200)}` };
   } finally { await fsp.rm(tmp, { recursive: true, force: true }).catch(() => {}); }
 }
 
-module.exports = { ensure, pickMajor, platformInfo, hostOk };
+module.exports = { ensure, pickMajor, recommendedMajor, platformInfo, hostOk };

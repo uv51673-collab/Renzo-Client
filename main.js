@@ -272,11 +272,36 @@ ipcMain.handle('game:launch', async (e, id, profileId, loader = 'vanilla', modpa
     const profile = profiles.getProfile(profileId);
     if (!profile) return { ok: false, error: 'Create a local profile first.' };
     const cfg = settings.read();
+    // Fabric: if the loader is not the newest stable one any more, update it first (quietly; offline or any error just keeps the old one).
+    if (loader === 'fabric' && marker.loader && marker.loader.version) {
+      try {
+        const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 15000);
+        const newest = await getFabric().latest(id, ctrl.signal); clearTimeout(timer);
+        if (newest && newest !== marker.loader.version) {
+          if (!e.sender.isDestroyed()) e.sender.send('game:status', { state: 'preparing', message: `Updating Fabric loader to ${newest}` });
+          await getFabric().install(id, { loaderVersion: newest });
+          marker = inst.findLoaderInstall(id, 'fabric') || marker;
+          logLine(`fabric loader updated to ${newest}`);
+        }
+      } catch (fe) { logLine(`fabric loader update skipped: ${describeError(fe)}`); }
+    }
+    // Java: use the recommended newest safe Java for this game (25 for 1.20.5+ / 26.x, 21 for 1.18-1.20.4). It is downloaded once
+    // and its build is refreshed weekly. A Java picked by hand in Settings is never replaced. Any failure keeps what is there.
+    const wantJava = cfg.javaPath ? null : javaAuto.recommendedMajor(marker.javaMajor);
+    if (wantJava) {
+      try {
+        const have = (await java.detect(false)).some((r) => r.major === wantJava);
+        if (!have) e.sender.send('game:status', { state: 'preparing', message: `Getting Java ${wantJava} ready (first time only)` });
+        const up = await javaAuto.ensure({ major: wantJava, dir: path.join(app.getPath('userData'), 'java'), userAgent: `RenzoClient/${app.getVersion()}`, refresh: true });
+        if (up.ok && (!have || up.updated)) { logLine(`java ${up.major} ${up.updated ? 'updated' : 'ready'} at ${up.path}`); await java.detect(true); }
+        else if (!up.ok) logLine(`java ${wantJava} update skipped: ${up.error}`);
+      } catch (je) { logLine(`java update skipped: ${describeError(je)}`); }
+    }
     let runtimes = await java.detect(false);
-    let pick = launch.chooseJava(runtimes, cfg.javaPath, marker.javaMajor);
+    let pick = launch.chooseJava(runtimes, cfg.javaPath, marker.javaMajor, wantJava);
     if (!pick.ok) {                                   // the list may be stale or incomplete: look again before giving up
       runtimes = await java.detect(true);
-      pick = launch.chooseJava(runtimes, cfg.javaPath, marker.javaMajor);
+      pick = launch.chooseJava(runtimes, cfg.javaPath, marker.javaMajor, wantJava);
     }
     let autoJavaErr = '';
     if (!pick.ok) {                                   // no suitable Java on this PC: get the right one once (checked download, kept for next time)

@@ -71,11 +71,13 @@ function buildCommand(o) {
 }
 
 // Picks the Java to use: the one the user chose, otherwise the closest one that is new enough (64-bit first).
-function chooseJava(runtimes, javaPath, needMajor) {
+function chooseJava(runtimes, javaPath, needMajor, wantMajor) {
   if (javaPath) {
     const r = runtimes.find((x) => x.path === javaPath);
     if (r) return r.major >= needMajor ? { ok: true, runtime: r } : { ok: false, error: `Minecraft needs Java ${needMajor}, but the Java you picked is Java ${r.major}. Pick a newer Java in Settings.` };
   }
+  const wanted = wantMajor ? runtimes.filter((x) => x.major === wantMajor && x.major >= needMajor).sort((a, b) => Number(b.is64) - Number(a.is64))[0] : null;
+  if (wanted) return { ok: true, runtime: wanted };           // the recommended (newest safe) Java is there: use it
   const fits = runtimes.filter((x) => x.major >= needMajor).sort((a, b) => Number(b.is64) - Number(a.is64) || a.major - b.major);
   if (fits[0]) return { ok: true, runtime: fits[0] };
   return { ok: false, error: `Minecraft needs Java ${needMajor}, and no suitable Java was found. Open Settings to see how to add one.` };
