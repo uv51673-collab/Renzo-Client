@@ -1,7 +1,7 @@
 {
   "name": "frost-client",
   "productName": "Renzo Client",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Renzo Client - a lightweight Minecraft Java Edition launcher. Made by Anmol Patel.",
   "main": "main.js",
   "author": {
@@ -57,9 +57,12 @@
       "artifactName": "RenzoClient-Setup.${ext}"
     },
     "nsis": {
-      "oneClick": false,
+      "oneClick": true,
       "perMachine": false,
-      "allowToChangeInstallationDirectory": true,
+      "runAfterFinish": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Renzo Client",
       "deleteAppDataOnUninstall": false
     },
     "publish": [
