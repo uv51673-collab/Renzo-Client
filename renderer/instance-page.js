@@ -77,7 +77,7 @@ function ipContentTab(it) {
     h('div', { class: 'ip-tools' },
       ipSearch(ip.q, 'Search mods and packs', (v) => { ip.q = v; paint(); }),
       ipIconBtn('refresh', 'Refresh', () => { ip.content = null; ipLoad('content', true); render(); }),
-      h('button', { class: 'btn primary ip-add', onclick: () => { instUse(it); location.hash = '#mods'; } }, icon('plus'), 'Add')),
+      h('button', { class: 'btn primary ip-add', onclick: () => cbOpen(it) }, icon('plus'), 'Add')),
     ip.err.content ? h('div', { class: 'note error' }, ip.err.content) : null,
     list);
 }

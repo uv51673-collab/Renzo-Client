@@ -15,6 +15,7 @@ const OFFICIAL_HOSTS = [
   'libraries.minecraft.net', 'resources.download.minecraft.net', 'launcher.mojang.com',
   'meta.fabricmc.net', 'maven.fabricmc.net',   // Fabric loader metadata and libraries
   'api.modrinth.com', 'cdn.modrinth.com',      // Modrinth mod search and downloads
+  'edge.forgecdn.net', 'mediafilez.forgecdn.net',   // CurseForge file downloads (the CurseForge API itself is not fetched through the installer)
 ];
 const SHA1_RE = /^[0-9a-f]{40}$/;
 const CONCURRENCY = 4;

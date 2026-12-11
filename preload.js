@@ -65,6 +65,27 @@ contextBridge.exposeInMainWorld('frost', {
       return () => ipcRenderer.removeListener('backup:progress', f);
     },
   },
+  content: {
+    config: call('content:config'),
+    setKey: call('content:setKey'),
+    gameVersions: call('content:gameVersions'),
+    categories: call('content:categories'),
+    search: call('content:search'),
+    details: call('content:details'),
+    worlds: call('content:worlds'),
+    installed: call('content:installed'),
+    detect: call('content:detect'),
+    updates: call('content:updates'),
+    install: call('content:install'),
+    update: call('content:update'),
+    remove: call('content:remove'),
+    cancel: call('install:cancel'),
+    onProgress: (cb) => {
+      const f = (_e, p) => cb(p);
+      ipcRenderer.on('content:progress', f);
+      return () => ipcRenderer.removeListener('content:progress', f);
+    },
+  },
   modrinth: {
     search: call('mr:search'),
     categories: call('mr:categories'),

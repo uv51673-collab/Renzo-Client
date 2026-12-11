@@ -170,6 +170,7 @@ function instCard(it) {
 }
 
 function instancesPage() {
+  if (typeof cb !== 'undefined' && cb.open) return contentBrowserPage();
   if (ip.key) { const cur = (inst.list || []).find((x) => x.key === ip.key); if (cur) return instancePage(cur); if (inst.list) ip.key = null; }
   if (!inst.list && !inst.loading && !inst.error) setTimeout(instLoad, 0);
   const head = [h('h1', {}, 'Instances'), h('p', { class: 'sub' }, 'Each Minecraft version and loader has its own folder with its own worlds, mods, packs and settings. Back them up before big changes.')];

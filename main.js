@@ -269,6 +269,13 @@ modrinthIpc.register({
   getJob: () => job, setJob: (j) => { job = j; }, isGameRunning: () => runner.running,
 });
 
+// ---- Content Browser (Modrinth + CurseForge) ----
+require('./content-ipc').register({
+  ipcMain, app, dialog, BrowserWindow, getInstaller, getMr, logLine, describeError, Cancelled,
+  instancesRoot: () => path.join(app.getPath('userData'), 'instances'),
+  getJob: () => job, setJob: (j) => { job = j; }, isGameRunning: () => runner.running,
+});
+
 // ---- Launch Minecraft (offline profile; one game at a time) ----
 const runner = new launch.GameRunner();
 let lastStatus = null;

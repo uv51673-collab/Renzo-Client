@@ -12,11 +12,13 @@ const TYPES = {
   resourcepack: { folder: 'resourcepacks', ext: /\.zip$/i, needsLoader: false },
   shader: { folder: 'shaderpacks', ext: /\.zip$/i, needsLoader: false },
   modpack: { folder: '', ext: /\.mrpack$/i, needsLoader: false },
+  // Data packs are mods on Modrinth that carry the "datapack" tag. They go into <world>/datapacks, so callers pass the world folder as instDir.
+  datapack: { folder: 'datapacks', ext: /\.zip$/i, needsLoader: false, apiType: 'mod', tag: 'datapack' },
 };
 const SORTS = new Set(['downloads', 'follows', 'updated', 'newest', 'relevance']);
 const LOADERS = new Set(['fabric']);
 const PACK_LOADERS = new Set(['fabric', 'forge', 'neoforge', 'quilt']);
-const KNOWN_LOADERS = new Set(['fabric', 'forge', 'neoforge', 'quilt', 'liteloader', 'rift']);
+const KNOWN_LOADERS = new Set(['fabric', 'forge', 'neoforge', 'quilt', 'liteloader', 'rift', 'babric', 'legacy-fabric', 'ornithe']);
 const ID_RE = /^[A-Za-z0-9._-]{1,64}$/;
 const MC_RE = /^[A-Za-z0-9._ -]{1,64}$/;
 const FILE_RE = /^[A-Za-z0-9._+()\[\] -]{1,150}$/;
@@ -40,11 +42,13 @@ function checkLoader(l, type) {
   return l;
 }
 
-function buildFacets({ type, mc, loader, category }) {
-  const f = [[`project_type:${type}`]];
+function buildFacets({ type, mc, loader, loaders, category, categories }) {
+  const f = [[`project_type:${TYPES[type].apiType || type}`]];
+  if (TYPES[type].tag) f.push([`categories:${TYPES[type].tag}`]);
   if (mc) f.push([`versions:${mc}`]);
-  if (loader) f.push([`categories:${loader}`]);
-  if (category) f.push([`categories:${category}`]);
+  const ls = (loaders && loaders.length ? loaders : loader ? [loader] : []);
+  if (ls.length) f.push(ls.map((l) => `categories:${l}`));           // any of the chosen loaders
+  for (const c of (categories && categories.length ? categories : category ? [category] : [])) f.push([`categories:${c}`]);   // every chosen category
   return JSON.stringify(f);
 }
 
@@ -105,11 +109,15 @@ function createModrinth({ installer, root, apiBase = 'https://api.modrinth.com/v
     const type = checkType(o.type);
     const sort = SORTS.has(o.sort) ? o.sort : 'downloads';
     const mc = o.mc ? checkMc(o.mc) : null;
-    const loader = o.loader ? checkLoader(o.loader, type) : null;
+    const multi = Array.isArray(o.loaders);
+    const loader = !multi && o.loader ? checkLoader(o.loader, type) : null;
+    const loaders = multi ? o.loaders.slice(0, 8).map((l) => { if (!KNOWN_LOADERS.has(l)) throw bad('Unknown loader.'); return l; }) : null;
     const category = o.category ? (CAT_RE.test(o.category) ? o.category : (() => { throw bad('Invalid category.'); })()) : null;
+    const categories = Array.isArray(o.categories) ? o.categories.slice(0, 8).map((c) => { if (!CAT_RE.test(String(c))) throw bad('Invalid category.'); return String(c); }) : null;
     const query = typeof o.query === 'string' ? o.query.slice(0, 100) : '';
     const offset = Number.isInteger(o.offset) && o.offset >= 0 && o.offset <= 9980 ? o.offset : 0;
-    const r = await api(`/search?${q({ query, facets: buildFacets({ type, mc, loader, category }), index: sort, offset, limit: 20 })}`, { ttl: TTL.search, force: Boolean(o.force) });
+    const limit = Number.isInteger(o.limit) && o.limit >= 1 && o.limit <= 50 ? o.limit : 20;
+    const r = await api(`/search?${q({ query, facets: buildFacets({ type, mc, loader, loaders, category, categories }), index: sort, offset, limit })}`, { ttl: TTL.search, force: Boolean(o.force) });
     const d = r.data || {};
     if (!Array.isArray(d.hits)) throw bad('Modrinth sent an unexpected answer.');
     return { hits: d.hits.map(mapHit), total: num(d.total_hits) || 0, offset: num(d.offset) || 0, fetchedAt: r.fetchedAt, fromCache: r.fromCache };
@@ -118,13 +126,14 @@ function createModrinth({ installer, root, apiBase = 'https://api.modrinth.com/v
   async function categories(type) {
     checkType(type);
     const r = await api('/tag/category', { ttl: TTL.tags });
-    return (Array.isArray(r.data) ? r.data : []).filter((c) => c.project_type === type && CAT_RE.test(String(c.name))).map((c) => ({ name: c.name, header: c.header }));
+    return (Array.isArray(r.data) ? r.data : []).filter((c) => c.project_type === (TYPES[type].apiType || type) && CAT_RE.test(String(c.name))).map((c) => ({ name: c.name, header: c.header }));
   }
 
   const versionQuery = (type, mc, loader) => {
     const p = {};
     if (mc) p.game_versions = JSON.stringify([mc]);
-    if (loader) p.loaders = JSON.stringify([loader]);
+    if (TYPES[type] && TYPES[type].tag) p.loaders = JSON.stringify([TYPES[type].tag]);
+    else if (loader) p.loaders = JSON.stringify([loader]);
     return q(p);
   };
 
@@ -488,7 +497,56 @@ function createModrinth({ installer, root, apiBase = 'https://api.modrinth.com/v
     return pack;
   }
 
-  return { search, categories, project, plan, install, installed, installedIds, toggle, removeFile, gameVersions, installModpack, listModpacks, getModpack, removeModpack, _cache: cache };
+  // Full details for the Content Browser: description text, every version for the chosen Minecraft version / loaders, with changelogs.
+  async function details(o) {
+    const type = checkType(o.type); const id = checkId(o.id); const mc = o.mc ? checkMc(o.mc) : null;
+    const loaders = Array.isArray(o.loaders) ? o.loaders.filter((l) => KNOWN_LOADERS.has(l)).slice(0, 8) : [];
+    const force = Boolean(o.force);
+    const vq = {};
+    if (mc) vq.game_versions = JSON.stringify([mc]);
+    if (loaders.length && !TYPES[type].tag && TYPES[type].needsLoader !== false) vq.loaders = JSON.stringify(loaders);
+    else if (TYPES[type].tag) vq.loaders = JSON.stringify([TYPES[type].tag]);
+    const [p, vs, team] = await Promise.all([
+      api(`/project/${id}`, { ttl: TTL.project, force }),
+      api(`/project/${id}/version${Object.keys(vq).length ? `?${q(vq)}` : ''}`, { ttl: TTL.versions, force }),
+      api(`/project/${id}/members`, { ttl: TTL.project, force }).catch(() => ({ data: [] })),
+    ]);
+    const d = p.data || {};
+    const owner = (Array.isArray(team.data) ? team.data : []).find((m) => m.role === 'Owner') || (team.data || [])[0];
+    const slug = String(d.slug || '');
+    return {
+      project: {
+        source: 'modrinth', id: String(d.id), title: String(d.title || ''), description: String(d.description || ''), body: String(d.body || '').slice(0, 20000), icon: safeIcon(d.icon_url),
+        author: owner && owner.user ? String(owner.user.username || '') : '', downloads: num(d.downloads), followers: num(d.followers),
+        categories: (d.categories || []).filter((c) => !KNOWN_LOADERS.has(c)), loaders: (d.loaders || []).filter((l) => KNOWN_LOADERS.has(l)), gameVersions: (d.game_versions || []).slice(-40),
+        updated: d.updated || null, published: d.published || null, type: d.project_type || null,
+        url: `https://modrinth.com/${d.project_type || 'mod'}/${encodeURIComponent(slug || String(d.id))}`,
+      },
+      versions: (Array.isArray(vs.data) ? vs.data : []).slice(0, 40).map((v) => ({ ...mapVersion(v), changelog: String(v.changelog || '').slice(0, 4000),
+        dependencies: (v.dependencies || []).filter((x) => x && x.project_id && ID_RE.test(String(x.project_id))).map((x) => ({ projectId: String(x.project_id), kind: String(x.dependency_type || '') })).slice(0, 20) })),
+    };
+  }
+
+  // Newest compatible release for a project, or null. Used by update checks.
+  async function latestVersion({ type, id, mc, loader, force = false }) {
+    checkType(type); checkId(id); checkMc(mc);
+    const vq = versionQuery(type, mc, loader && TYPES[type].needsLoader ? loader : null);
+    const list = (await api(`/project/${id}/version${vq ? `?${vq}` : ''}`, { ttl: TTL.versions, force })).data;
+    const ok = (Array.isArray(list) ? list : []).filter((v) => v.project_id === id && compatible(v, mc, loader && TYPES[type].needsLoader ? loader : null));
+    const v = ok.find((x) => x.version_type === 'release') || ok[0];
+    return v ? mapVersion(v) : null;
+  }
+
+  // Which project does this file belong to? (by sha1, Modrinth's own index). Null if unknown.
+  async function identify(sha1) {
+    if (!/^[0-9a-f]{40}$/.test(String(sha1))) return null;
+    try {
+      const v = (await api(`/version_file/${sha1}`, { ttl: TTL.project })).data;
+      return v && v.project_id && ID_RE.test(String(v.project_id)) ? { projectId: String(v.project_id), versionId: String(v.id), versionNumber: String(v.version_number || '') } : null;
+    } catch { return null; }
+  }
+
+  return { details, latestVersion, identify, readManifest, writeManifest, manifestKey: key, folderOf, search, categories, project, plan, install, installed, installedIds, toggle, removeFile, gameVersions, installModpack, listModpacks, getModpack, removeModpack, _cache: cache };
 }
 
 module.exports = { createModrinth, buildFacets, mapHit, TYPES };
