@@ -24,9 +24,13 @@ import java.util.Locale;
  * Things Renzo has no in-game version of (Cosmetics, Store, Instances, Social) are drawn dimmed and do nothing.
  */
 public final class RenzoPauseScreen extends GameMenuScreen {
-    private static final int TEXT = 0xFFF2F2F2, MUTED = 0xFF8A8A8A, FAINT = 0xFF5E5E5E;
-    private static final int DARK = 0xE60C0C0C, DARK_HOVER = 0xE61A1A1A, EDGE = 0xFF2B2B2B, EDGE_HOVER = 0xFF4A4A4A;
-    private static final int OR_TOP = 0xFFD9701C, OR_BOT = 0xFFB5560F, OR_HTOP = 0xFFEB8530, OR_HBOT = 0xFFC9661A, OR_EDGE = 0xFFE88A3C;
+    // Renzo theme: the same navy palette and accent colours as the Renzo mod menu (FrostMenuScreen / launcher)
+    private static final int TEXT = 0xFFF2F6FF, MUTED = 0xFFA9B8DD, FAINT = 0xFF5C6B99;
+    private static final int DARK = 0xE60A1330, EDGE = 0xFF1F3166, EDGE_HOVER = 0xFF2C4690;
+    private static final int[] ACCENT_MAIN = { 0xFF3B7BF5, 0xFF22C55E, 0xFF8B5CF6, 0xFFF59E0B, 0xFFEC4899 };
+    private static final int[] ACCENT_LIGHT = { 0xFF6AA2FF, 0xFF86EFAC, 0xFFC4B5FD, 0xFFFCD34D, 0xFFF9A8D4 };
+    private int OR_TOP, OR_BOT, OR_HTOP, OR_HBOT, OR_EDGE;   // the accent in its resting and hover shades
+    private static int shade(int argb, float f) { int r = (int) (((argb >> 16) & 255) * f), g = (int) (((argb >> 8) & 255) * f), b = (int) ((argb & 255) * f); return 0xFF000000 | Math.min(255, r) << 16 | Math.min(255, g) << 8 | Math.min(255, b); }
     private static final String DISCORD = "https://discord.gg/KSjCUWbBGz";   // the invite the launcher already uses
 
     /** Which vanilla-disconnect follow-up is waiting: 0 none, 1 open Singleplayer, 2 open Multiplayer, 3 just disconnect. */
@@ -66,6 +70,8 @@ public final class RenzoPauseScreen extends GameMenuScreen {
             if (key != null && (key.equals("menu.returnToMenu") || key.equals("menu.disconnect"))) { vanillaDisconnect = w; w.setAlpha(0f); }
             else { w.visible = false; w.active = false; }
         }
+        int ai = Math.max(0, Math.min(ACCENT_MAIN.length - 1, frostclient.nametag.FrostConfig.get().accent));
+        OR_TOP = shade(ACCENT_MAIN[ai], 1.0f); OR_BOT = shade(ACCENT_MAIN[ai], 0.72f); OR_HTOP = shade(ACCENT_LIGHT[ai], 0.95f); OR_HBOT = shade(ACCENT_MAIN[ai], 0.9f); OR_EDGE = ACCENT_LIGHT[ai];
         center.clear(); top.clear();
         s = Math.min(height / 909f, width / 1731f);
         int bh = Math.max(16, Math.round(58 * s)), gap = Math.max(2, Math.round(8 * s));
@@ -179,10 +185,10 @@ public final class RenzoPauseScreen extends GameMenuScreen {
 
     private boolean isPressed(String id) { return pressed.equals(id) && System.nanoTime() - pressedAt < 90_000_000L; }
 
-    private void drawBtn(DrawContext ctx, TextRenderer tr, Btn b, boolean orange, int mx, int my, float k, boolean compact) {
+    private void drawBtn(DrawContext ctx, TextRenderer tr, Btn b, boolean solid, int mx, int my, float k, boolean compact) {
         boolean hot = b.enabled && b.in(mx, my), press = b.enabled && isPressed(b.id);
-        if (orange || hot) {
-            int top = orange ? (hot ? OR_HTOP : OR_TOP) : OR_HTOP, bot = orange ? (hot ? OR_HBOT : OR_BOT) : OR_HBOT;
+        if (solid || hot) {
+            int top = solid ? (hot ? OR_HTOP : OR_TOP) : OR_HTOP, bot = solid ? (hot ? OR_HBOT : OR_BOT) : OR_HBOT;
             if (press) { top = Gfx.a(0xFF000000 | ((top & 0xFEFEFE) >> 1), 100); bot = Gfx.a(0xFF000000 | ((bot & 0xFEFEFE) >> 1), 100); }
             ctx.fillGradient(b.x, b.y, b.x + b.w, b.y + b.h, fa(top, k), fa(bot, k));
             frame(ctx, b.x, b.y, b.w, b.h, fa(OR_EDGE, k));
@@ -190,7 +196,7 @@ public final class RenzoPauseScreen extends GameMenuScreen {
             ctx.fill(b.x, b.y, b.x + b.w, b.y + b.h, fa(DARK, k));
             frame(ctx, b.x, b.y, b.w, b.h, fa(EDGE, k));
         }
-        int col = b.enabled || orange ? TEXT : FAINT;
+        int col = b.enabled || solid ? TEXT : FAINT;
         int iw = 9, tw = compact ? 0 : tr.getWidth(b.label);
         int gapx = compact ? 0 : 6;
         int cxs = b.x + (b.w - (iw + gapx + tw)) / 2, cy = b.y + (b.h - 9) / 2 + (press ? 1 : 0);
@@ -208,16 +214,16 @@ public final class RenzoPauseScreen extends GameMenuScreen {
         aim(mx, my);
         super.render(ctx, mx, my, delta);   // background + the (hidden) vanilla widgets
         TextRenderer tr = textRenderer; float k = fade();
-        ctx.fill(0, 0, width, height, fa(0x58000000, k));
+        ctx.fill(0, 0, width, height, fa(0x60040A1A, k));
 
         // top bar
         for (Btn b : top) {
-            boolean orange = b.id.equals("return");
+            boolean solid = b.id.equals("return");
             if (b.id.equals("profile")) {
                 ctx.fill(b.x, b.y, b.x + b.w, b.y + b.h, fa(DARK, k)); frame(ctx, b.x, b.y, b.w, b.h, fa(EDGE, k));
                 Icons.draw(ctx, "person", b.x + 6, b.y + (b.h - 9) / 2, 1, fa(TEXT, k));
                 ctx.drawText(tr, b.label, b.x + 6 + 9 + 6, b.y + (b.h - 8) / 2, fa(TEXT, k), false);
-            } else drawBtn(ctx, tr, b, orange, mx, my, k, true);
+            } else drawBtn(ctx, tr, b, solid, mx, my, k, true);
         }
         // logo + title
         if (showLogo) {
