@@ -52,7 +52,7 @@ public final class RenzoPauseScreen extends GameMenuScreen {
     private String pressed = ""; private long pressedAt;
     private boolean showLogo = true, showDiscord = true;
     private int logoY, versionY, cardX, cardY, cardW, cardH, logoSize;
-    private float s;
+    private float s, wmScale = 1f;
 
     public RenzoPauseScreen() { super(true); }
 
@@ -74,13 +74,13 @@ public final class RenzoPauseScreen extends GameMenuScreen {
         OR_TOP = shade(ACCENT_MAIN[ai], 1.0f); OR_BOT = shade(ACCENT_MAIN[ai], 0.72f); OR_HTOP = shade(ACCENT_LIGHT[ai], 0.95f); OR_HBOT = shade(ACCENT_MAIN[ai], 0.9f); OR_EDGE = ACCENT_LIGHT[ai];
         center.clear(); top.clear();
         s = Math.min(height / 909f, width / 1731f);
-        int bh = Math.max(16, Math.round(58 * s)), gap = Math.max(2, Math.round(8 * s));
-        int bw = Math.min(Math.max(150, Math.round(400 * s)), width - 20);   // wide enough for the longest label at Minecraft's font size
+        int bh = Math.max(14, Math.round(44 * s)), gap = Math.max(2, Math.round(6 * s));
+        int bw = Math.min(Math.max(128, Math.round(330 * s)), width - 20);
         int ts = Math.max(18, Math.round(56 * s)), tg = Math.max(3, Math.round(12 * s)), margin = Math.max(6, Math.round(38 * s));
 
         // top-right bar: profile, instances, social, screenshots, settings, cosmetics, files, return
         String name = mc().getSession() != null ? mc().getSession().getUsername() : "Player";
-        int pw = Math.max(ts * 2, textRenderer.getWidth(name) + 12 + 9 + 6);
+        int pw = Math.max(ts * 2, textRenderer.getWidth(FrostLogo.ui(name)) + 12 + 9 + 6);
         int ty = Math.max(4, Math.round(25 * s));
         Btn[] bar = {
             new Btn("profile", name, "person", false, null),
@@ -103,9 +103,10 @@ public final class RenzoPauseScreen extends GameMenuScreen {
         logoSize = Math.max(18, Math.round(70 * s));
         int y0 = Math.round(291 * s);
         int need = 6 * bh + 5 * gap + gap * 3 + bh + 14;          // buttons, the gap, disconnect, version line
-        showLogo = y0 - Math.round(100 * s) > ts + ty + 4 && y0 + need <= height - 4;
         if (y0 + need > height - 4) y0 = Math.max(ts + ty + 6, height - 4 - need);
-        logoY = y0 - Math.round(100 * s);
+        wmScale = Math.min(3f, (y0 - 6 - (ty + ts + 2)) / 20f);       // the logo sits big and faint behind the title, below the top bar
+        showLogo = wmScale >= 1f;
+        logoY = y0 - 4 - Math.round(20 * wmScale);
         Btn[] list = {
             new Btn("resume", "Resume Game", "play", true, () -> mc().setScreen(null)),
             new Btn("single", "Singleplayer", "person", vanillaDisconnect != null, () -> { }),
@@ -116,7 +117,7 @@ public final class RenzoPauseScreen extends GameMenuScreen {
         };
         int y = y0;
         for (Btn b : list) { b.x = cx; b.y = y; b.w = bw; b.h = bh; y += bh + gap; center.add(b); }
-        int dw = Math.min(width - 20, Math.max(Math.round(bw * 0.97f), textRenderer.getWidth("Disconnect and Return to Menu") + 9 + 6 + 20)), dy = y - gap + gap * 3;
+        int dw = Math.min(width - 20, Math.max(Math.round(bw * 0.97f), textRenderer.getWidth(FrostLogo.ui("Disconnect and Return to Menu")) + 9 + 6 + 20)), dy = y - gap + gap * 3;
         disc = new Btn("disc", "Disconnect and Return to Menu", "exit", vanillaDisconnect != null, () -> { });
         disc.x = (width - dw) / 2; disc.y = dy; disc.w = dw; disc.h = bh;
         versionY = dy + bh + Math.max(3, gap / 2 + 2);
@@ -197,12 +198,12 @@ public final class RenzoPauseScreen extends GameMenuScreen {
             frame(ctx, b.x, b.y, b.w, b.h, fa(EDGE, k));
         }
         int col = b.enabled || solid ? TEXT : FAINT;
-        int iw = 9, tw = compact ? 0 : tr.getWidth(b.label);
+        int iw = 9, tw = compact ? 0 : tr.getWidth(FrostLogo.ui(b.label));
         int gapx = compact ? 0 : 6;
         int cxs = b.x + (b.w - (iw + gapx + tw)) / 2, cy = b.y + (b.h - 9) / 2 + (press ? 1 : 0);
         if (compact) cxs = b.x + (b.w - iw) / 2;
         Icons.draw(ctx, b.icon, cxs, cy, 1, fa(col, k));
-        if (!compact) ctx.drawText(tr, b.label, cxs + iw + gapx, cy + 1, fa(col, k), false);
+        if (!compact) ctx.drawText(tr, FrostLogo.ui(b.label), cxs + iw + gapx, cy, fa(col, k), false);
     }
 
     @Override public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
@@ -222,24 +223,21 @@ public final class RenzoPauseScreen extends GameMenuScreen {
             if (b.id.equals("profile")) {
                 ctx.fill(b.x, b.y, b.x + b.w, b.y + b.h, fa(DARK, k)); frame(ctx, b.x, b.y, b.w, b.h, fa(EDGE, k));
                 Icons.draw(ctx, "person", b.x + 6, b.y + (b.h - 9) / 2, 1, fa(TEXT, k));
-                ctx.drawText(tr, b.label, b.x + 6 + 9 + 6, b.y + (b.h - 8) / 2, fa(TEXT, k), false);
+                ctx.drawText(tr, FrostLogo.ui(b.label), b.x + 6 + 9 + 6, b.y + (b.h - 8) / 2 - 1, fa(TEXT, k), false);
             } else drawBtn(ctx, tr, b, solid, mx, my, k, true);
         }
-        // logo + title
+        // our logo big and faint behind the title, the title in the UI font on top
         if (showLogo) {
-            Text logo = FrostLogo.get(); String name = "RENZO CLINT";
-            float sc = Math.max(1f, logoSize / 20f);
-            int nameW = Math.round(tr.getWidth(name) * 1.5f);
-            int logoW = logo != null ? Math.round(tr.getWidth(logo) * sc) : 0;
-            int tx = (width - (logoW + 8 + nameW)) / 2;
-            if (logo != null) { Gfx.push(ctx, tx, logoY, sc); ctx.drawText(tr, logo, 0, 0, fa(0xFFFFFFFF, k), false); Gfx.pop(ctx); }
-            Gfx.push(ctx, tx + logoW + 8, logoY + Math.max(2, (int) (logoSize * 0.3f)), 1.5f);
-            ctx.drawText(tr, name, 0, 0, fa(TEXT, k), true); Gfx.pop(ctx);
+            Text logo = FrostLogo.get(); Text title = FrostLogo.ui("RENZO CLINT");
+            int wmH = Math.round(20 * wmScale);
+            if (logo != null) { int lw = Math.round(tr.getWidth(logo) * wmScale); Gfx.push(ctx, (width - lw) / 2f, logoY, wmScale); ctx.drawText(tr, logo, 0, 0, fa(0xFFFFFFFF, k * 0.42f), false); Gfx.pop(ctx); }
+            float ts2 = Math.max(1.3f, wmScale * 0.7f); int tw = Math.round(tr.getWidth(title) * ts2);
+            Gfx.push(ctx, (width - tw) / 2f, logoY + (wmH - 9 * ts2) / 2f, ts2); ctx.drawText(tr, title, 0, 0, fa(TEXT, k), true); Gfx.pop(ctx);
         }
         for (Btn b : center) drawBtn(ctx, tr, b, b.id.equals("store"), mx, my, k, false);
         drawBtn(ctx, tr, disc, true, mx, my, k, false);
         String ver = "Renzo Clint " + mc().getGameVersion();
-        ctx.drawText(tr, ver, (width - tr.getWidth(ver)) / 2, versionY, fa(MUTED, k), false);
+        Text vt = FrostLogo.ui(ver); ctx.drawText(tr, vt, (width - tr.getWidth(vt)) / 2, versionY, fa(MUTED, k), false);
 
         if (showDiscord) {
             boolean hot = discord.in(mx, my);
@@ -249,16 +247,17 @@ public final class RenzoPauseScreen extends GameMenuScreen {
             if (dl != null) ctx.drawText(tr, dl, cardX + (cardW - 30) / 2, cardY + Math.max(4, cardH / 7), fa(0xFFFFFFFF, k), false);
             String a = "JOIN OUR ", d = "DISCORD", c2 = "CLICK HERE";
             int ly = cardY + cardH - 9 * 2 - 7;
-            int lw = tr.getWidth(a) + tr.getWidth(d);
-            ctx.drawText(tr, a, cardX + (cardW - lw) / 2, ly, fa(TEXT, k), true);
-            ctx.drawText(tr, d, cardX + (cardW - lw) / 2 + tr.getWidth(a), ly, fa(0xFF5865F2, k), true);
-            ctx.drawText(tr, c2, cardX + (cardW - tr.getWidth(c2)) / 2, ly + 10, fa(TEXT, k), true);
+            Text ta = FrostLogo.ui(a), td = FrostLogo.ui(d), tc = FrostLogo.ui(c2);
+            int lw = tr.getWidth(ta) + tr.getWidth(td);
+            ctx.drawText(tr, ta, cardX + (cardW - lw) / 2, ly, fa(TEXT, k), true);
+            ctx.drawText(tr, td, cardX + (cardW - lw) / 2 + tr.getWidth(ta), ly, fa(0xFF5865F2, k), true);
+            ctx.drawText(tr, tc, cardX + (cardW - tr.getWidth(tc)) / 2, ly + 10, fa(TEXT, k), true);
         }
         // names of the small icon buttons
         for (Btn b : top) if (b.in(mx, my) && !b.id.equals("profile")) {
-            int w = tr.getWidth(b.label) + 8, x = Math.max(2, Math.min(width - w - 2, b.x + b.w - w)), y = b.y + b.h + 3;
+            Text lt = FrostLogo.ui(b.label); int w = tr.getWidth(lt) + 8, x = Math.max(2, Math.min(width - w - 2, b.x + b.w - w)), y = b.y + b.h + 3;
             ctx.fill(x, y, x + w, y + 12, 0xF0101010); frame(ctx, x, y, w, 12, EDGE_HOVER);
-            ctx.drawText(tr, b.label, x + 4, y + 2, b.enabled ? TEXT : MUTED, false);
+            ctx.drawText(tr, lt, x + 4, y + 2, b.enabled ? TEXT : MUTED, false);
         }
     }
 
