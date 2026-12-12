@@ -126,9 +126,11 @@ public final class RenzoPauseScreen extends GameMenuScreen {
         versionY = dy + bh + Math.max(3, gap / 2 + 2);
 
         // Discord card, bottom right, only if it does not touch the centre column
-        cardW = Math.max(Math.round(289 * s), textRenderer.getWidth(lab("JOIN OUR DISCORD")) + 14); cardH = Math.max(58, Math.round(185 * s));
+        int dtw = Math.max(textRenderer.getWidth(lab("Join our Discord")), textRenderer.getWidth(lab("Click here to join")));
+        cardW = 10 + 30 + 9 + dtw + 12; cardH = Math.max(34, Math.round(70 * s));
         cardX = width - margin - cardW; cardY = height - Math.max(6, Math.round(48 * s)) - cardH;
-        showDiscord = cardX > cx + bw + 8 && cardY > ty + ts + 6;
+        int colRight = Math.max(cx + bw, disc.x + disc.w);
+        showDiscord = (cardX > colRight + 8 || cardY > versionY + 12) && cardY > ty + ts + 6;   // beside the menu, or below it
         discord = new Btn("discord", "Discord", "", true, () -> openUrl(DISCORD));
         discord.x = cardX; discord.y = cardY; discord.w = cardW; discord.h = cardH;
 
@@ -240,7 +242,7 @@ public final class RenzoPauseScreen extends GameMenuScreen {
         // logo to the left of the title, as in the reference
         if (showLogo) {
             Text logo = FrostLogo.get(); Text title = FrostLogo.ui("RENZO CLIENT");
-            float ls = Math.min(2.2f, Math.max(1f, wmScale * 0.75f)), ts2 = Math.max(1.4f, ls * 0.9f);
+            float ls = Math.min(1.6f, Math.max(1f, wmScale * 0.55f)), ts2 = Math.max(1.4f, ls * 1.1f);
             int lw = logo != null ? Math.round(tr.getWidth(logo) * ls) : 0, tw = Math.round(tr.getWidth(title) * ts2), gapL = 6;
             int x0 = (width - (lw + gapL + tw)) / 2, ch = Math.round(20 * ls);
             if (logo != null) { Gfx.push(ctx, x0, logoY, ls); ctx.drawText(tr, logo, 0, 0, fa(0xFFFFFFFF, k), false); Gfx.pop(ctx); }
@@ -253,17 +255,16 @@ public final class RenzoPauseScreen extends GameMenuScreen {
 
         if (showDiscord) {
             boolean hot = discord.in(mx, my);
-            ctx.fill(cardX, cardY, cardX + cardW, cardY + cardH, fa(hot ? 0xF0161B2E : 0xF00D1020, k));
-            frame(ctx, cardX, cardY, cardW, cardH, fa(hot ? 0xFF5865F2 : 0xFF2B2F45, k));
+            ctx.fillGradient(cardX, cardY, cardX + cardW, cardY + cardH, fa(hot ? 0xF01B2347 : 0xF0141A33, k), fa(hot ? 0xF0101632 : 0xF00B0F1F, k));
+            frame(ctx, cardX, cardY, cardW, cardH, fa(hot ? 0xFF7983F5 : 0xFF2B3050, k));
+            ctx.fill(cardX, cardY, cardX + 3, cardY + cardH, fa(0xFF5865F2, k));                    // Discord blue edge
+            ctx.fill(cardX + 4, cardY + 1, cardX + cardW - 1, cardY + 2, fa(0x18FFFFFF, k));
             Text dl = FrostLogo.discord();
-            if (dl != null) ctx.drawText(tr, dl, cardX + (cardW - 30) / 2, cardY + Math.max(4, cardH / 7), fa(0xFFFFFFFF, k), false);
-            String a = "JOIN OUR ", d = "DISCORD", c2 = "CLICK HERE";
-            int ly = cardY + cardH - 9 * 2 - 7;
-            Text ta = lab(a), td = lab(d), tc = lab(c2);
-            int lw = tr.getWidth(ta) + tr.getWidth(td);
-            ctx.drawText(tr, ta, cardX + (cardW - lw) / 2, ly, fa(TEXT, k), true);
-            ctx.drawText(tr, td, cardX + (cardW - lw) / 2 + tr.getWidth(ta), ly, fa(0xFF5865F2, k), true);
-            ctx.drawText(tr, tc, cardX + (cardW - tr.getWidth(tc)) / 2, ly + 10, fa(TEXT, k), true);
+            if (dl != null) ctx.drawText(tr, dl, cardX + 10, cardY + (cardH - 22) / 2, fa(0xFFFFFFFF, k), false);
+            int tx = cardX + 10 + 30 + 9, ty2 = cardY + cardH / 2 - 10;
+            ctx.drawText(tr, lab("Join our "), tx, ty2, fa(TEXT, k), true);
+            ctx.drawText(tr, lab("Discord"), tx + tr.getWidth(lab("Join our ")), ty2, fa(0xFF7B86FF, k), true);
+            ctx.drawText(tr, lab("Click here to join"), tx, ty2 + 11, fa(hot ? TEXT : MUTED, k), false);
         }
         // names of the small icon buttons
         for (Btn b : top) if (b.in(mx, my) && !b.id.equals("profile")) {
