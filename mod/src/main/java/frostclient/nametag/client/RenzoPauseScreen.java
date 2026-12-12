@@ -1,0 +1,271 @@
+package frostclient.nametag.client;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.Element;
+import net.minecraft.client.gui.screen.GameMenuScreen;
+import net.minecraft.client.gui.screen.TitleScreen;
+import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
+import net.minecraft.client.gui.screen.world.SelectWorldScreen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.ClickableWidget;
+import net.minecraft.text.Text;
+import net.minecraft.text.TranslatableTextContent;
+
+import java.io.File;
+import java.util.Locale;
+
+/**
+ * The Renzo pause menu (ESC while in a world). It replaces the vanilla pause screen but extends it, so the real vanilla
+ * "Save and Quit" button is still the thing that disconnects: it is parked invisibly over whichever of our buttons the mouse is on
+ * (Singleplayer, Multiplayer, Disconnect). That keeps saving, realms and server handling exactly as vanilla on every Minecraft version.
+ * Everything is drawn by hand with fills and text; buttons are invisible hit areas (same technique as FrostMenuScreen).
+ * Things Renzo has no in-game version of (Cosmetics, Store, Instances, Social) are drawn dimmed and do nothing.
+ */
+public final class RenzoPauseScreen extends GameMenuScreen {
+    private static final int TEXT = 0xFFF2F2F2, MUTED = 0xFF8A8A8A, FAINT = 0xFF5E5E5E;
+    private static final int DARK = 0xE60C0C0C, DARK_HOVER = 0xE61A1A1A, EDGE = 0xFF2B2B2B, EDGE_HOVER = 0xFF4A4A4A;
+    private static final int OR_TOP = 0xFFD9701C, OR_BOT = 0xFFB5560F, OR_HTOP = 0xFFEB8530, OR_HBOT = 0xFFC9661A, OR_EDGE = 0xFFE88A3C;
+    private static final String DISCORD = "https://discord.gg/KSjCUWbBGz";   // the invite the launcher already uses
+
+    /** Which vanilla-disconnect follow-up is waiting: 0 none, 1 open Singleplayer, 2 open Multiplayer, 3 just disconnect. */
+    private static int pending;
+    private static long pendingAt;
+
+    private static final class Btn {
+        final String id, label, icon; final boolean enabled; final Runnable act;
+        int x, y, w, h; ButtonWidget hit;
+        Btn(String id, String label, String icon, boolean enabled, Runnable act) { this.id = id; this.label = label; this.icon = icon; this.enabled = enabled; this.act = act; }
+        boolean in(int mx, int my) { return mx >= x && mx < x + w && my >= y && my < y + h; }
+    }
+
+    private final long openedAt = System.nanoTime();
+    private final java.util.List<Btn> center = new java.util.ArrayList<>();
+    private final java.util.List<Btn> top = new java.util.ArrayList<>();
+    private Btn disc, discord;
+    private ClickableWidget vanillaDisconnect;
+    private String pressed = ""; private long pressedAt;
+    private boolean showLogo = true, showDiscord = true;
+    private int logoY, versionY, cardX, cardY, cardW, cardH, logoSize;
+    private float s;
+
+    public RenzoPauseScreen() { super(true); }
+
+    @Override public boolean shouldPause() { return true; }   // vanilla only freezes the game when the world is single-player; servers keep running
+
+    private static MinecraftClient mc() { return MinecraftClient.getInstance(); }
+
+    @Override
+    protected void init() {
+        super.init();   // vanilla builds its own buttons: keep only the disconnect one, invisible, and move it over ours
+        vanillaDisconnect = null;
+        for (Element e : children()) {
+            if (!(e instanceof ClickableWidget w)) continue;
+            String key = key(w.getMessage());
+            if (key != null && (key.equals("menu.returnToMenu") || key.equals("menu.disconnect"))) { vanillaDisconnect = w; w.setAlpha(0f); }
+            else { w.visible = false; w.active = false; }
+        }
+        center.clear(); top.clear();
+        s = Math.min(height / 909f, width / 1731f);
+        int bh = Math.max(16, Math.round(58 * s)), gap = Math.max(2, Math.round(8 * s));
+        int bw = Math.min(Math.max(150, Math.round(400 * s)), width - 20);   // wide enough for the longest label at Minecraft's font size
+        int ts = Math.max(18, Math.round(56 * s)), tg = Math.max(3, Math.round(12 * s)), margin = Math.max(6, Math.round(38 * s));
+
+        // top-right bar: profile, instances, social, screenshots, settings, cosmetics, files, return
+        String name = mc().getSession() != null ? mc().getSession().getUsername() : "Player";
+        int pw = Math.max(ts * 2, textRenderer.getWidth(name) + 12 + 9 + 6);
+        int ty = Math.max(4, Math.round(25 * s));
+        Btn[] bar = {
+            new Btn("profile", name, "person", false, null),
+            new Btn("instances", "Instances (open the launcher)", "tiles", false, null),
+            new Btn("social", "Social (not available yet)", "chat", false, null),
+            new Btn("shots", "Screenshots", "camera", true, () -> openFolder(new File(mc().runDirectory, "screenshots"))),
+            new Btn("settings", "Renzo settings", "gear", true, () -> mc().setScreen(new FrostMenuScreen())),
+            new Btn("cosmetics", "Cosmetics (not available yet)", "diamond", false, null),
+            new Btn("files", "Game folder", "folder", true, () -> openFolder(mc().runDirectory)),
+            new Btn("return", "Return to game", "play", true, () -> mc().setScreen(null)),
+        };
+        int total = pw + (bar.length - 1) * (ts + tg) + 0;
+        int x = width - margin - total;
+        for (int i = 0; i < bar.length; i++) {
+            Btn b = bar[i]; b.y = ty; b.h = ts; b.w = i == 0 ? pw : ts; b.x = x; x += b.w + tg; top.add(b);
+        }
+
+        // centre column
+        int cx = (width - bw) / 2;
+        logoSize = Math.max(18, Math.round(70 * s));
+        int y0 = Math.round(291 * s);
+        int need = 6 * bh + 5 * gap + gap * 3 + bh + 14;          // buttons, the gap, disconnect, version line
+        showLogo = y0 - Math.round(100 * s) > ts + ty + 4 && y0 + need <= height - 4;
+        if (y0 + need > height - 4) y0 = Math.max(ts + ty + 6, height - 4 - need);
+        logoY = y0 - Math.round(100 * s);
+        Btn[] list = {
+            new Btn("resume", "Resume Game", "play", true, () -> mc().setScreen(null)),
+            new Btn("single", "Singleplayer", "person", vanillaDisconnect != null, () -> { }),
+            new Btn("multi", "Multiplayer", "people", vanillaDisconnect != null, () -> { }),
+            new Btn("cosm", "Cosmetics", "hanger", false, null),
+            new Btn("mods", "Mods", "dots", true, () -> mc().setScreen(new FrostMenuScreen())),
+            new Btn("store", "Store", "store", false, null),
+        };
+        int y = y0;
+        for (Btn b : list) { b.x = cx; b.y = y; b.w = bw; b.h = bh; y += bh + gap; center.add(b); }
+        int dw = Math.min(width - 20, Math.max(Math.round(bw * 0.97f), textRenderer.getWidth("Disconnect and Return to Menu") + 9 + 6 + 20)), dy = y - gap + gap * 3;
+        disc = new Btn("disc", "Disconnect and Return to Menu", "exit", vanillaDisconnect != null, () -> { });
+        disc.x = (width - dw) / 2; disc.y = dy; disc.w = dw; disc.h = bh;
+        versionY = dy + bh + Math.max(3, gap / 2 + 2);
+
+        // Discord card, bottom right, only if it does not touch the centre column
+        cardW = Math.max(86, Math.round(289 * s)); cardH = Math.max(50, Math.round(185 * s));
+        cardX = width - margin - cardW; cardY = height - Math.max(6, Math.round(48 * s)) - cardH;
+        showDiscord = cardX > cx + bw + 8 && cardY > ty + ts + 6;
+        discord = new Btn("discord", "Discord", "", true, () -> openUrl(DISCORD));
+        discord.x = cardX; discord.y = cardY; discord.w = cardW; discord.h = cardH;
+
+        // hit areas (the vanilla disconnect widget was added first, so it wins a click where it is parked over a button)
+        java.util.List<Btn> all = new java.util.ArrayList<>(center); all.addAll(top); all.add(disc);
+        if (showDiscord) all.add(discord);
+        for (Btn b : all) {
+            if (!b.enabled || b.act == null) continue;
+            final Btn bb = b;
+            b.hit = ButtonWidget.builder(Text.empty(), btn -> { pressed = bb.id; pressedAt = System.nanoTime(); bb.act.run(); }).dimensions(b.x, b.y, b.w, b.h).build();
+            b.hit.setAlpha(0f);
+            addDrawableChild(b.hit);
+        }
+        park();
+    }
+
+    private static String key(Text t) {
+        return t != null && t.getContent() instanceof TranslatableTextContent c ? c.getKey() : null;
+    }
+
+    private void park() {
+        if (vanillaDisconnect == null) return;
+        vanillaDisconnect.setX(-4000); vanillaDisconnect.setY(-4000);
+    }
+
+    /** Moves the invisible vanilla disconnect button over the button the mouse is on, so the click reaches it. */
+    private void aim(int mx, int my) {
+        if (vanillaDisconnect == null) return;
+        Btn t = null; int code = 0;
+        for (Btn b : center) if (b.id.equals("single") && b.in(mx, my)) { t = b; code = 1; }
+        for (Btn b : center) if (b.id.equals("multi") && b.in(mx, my)) { t = b; code = 2; }
+        if (disc.in(mx, my)) { t = disc; code = 3; }
+        if (t == null) { park(); pending = 0; return; }
+        vanillaDisconnect.setX(t.x); vanillaDisconnect.setY(t.y); vanillaDisconnect.setWidth(t.w); vanillaDisconnect.setHeight(t.h);
+        pending = code; pendingAt = System.nanoTime();
+    }
+
+    /** Called every client tick: after vanilla has disconnected, opens the screen the player asked for. */
+    static void tickPending(MinecraftClient c) {
+        if (pending == 0) return;
+        if (System.nanoTime() - pendingAt > 20_000_000_000L) { pending = 0; return; }
+        if (c.world != null || c.currentScreen == null) return;
+        boolean title = c.currentScreen instanceof TitleScreen, multi = c.currentScreen instanceof MultiplayerScreen;
+        if (!title && !multi) return;
+        int p = pending; pending = 0;
+        if (p == 1) c.setScreen(new SelectWorldScreen(new TitleScreen()));
+        else if (p == 2 && title) c.setScreen(new MultiplayerScreen(new TitleScreen()));
+    }
+
+    // ---- drawing
+    private float fade() { return Math.min(1f, (System.nanoTime() - openedAt) / 140_000_000f); }
+    private int fa(int argb, float k) { return Gfx.a(argb, Math.round(k * 100)); }
+
+    private void frame(DrawContext ctx, int x, int y, int w, int h, int edge) {
+        ctx.fill(x, y, x + w, y + 1, edge); ctx.fill(x, y + h - 1, x + w, y + h, edge);
+        ctx.fill(x, y + 1, x + 1, y + h - 1, edge); ctx.fill(x + w - 1, y + 1, x + w, y + h - 1, edge);
+    }
+
+    private boolean isPressed(String id) { return pressed.equals(id) && System.nanoTime() - pressedAt < 90_000_000L; }
+
+    private void drawBtn(DrawContext ctx, TextRenderer tr, Btn b, boolean orange, int mx, int my, float k, boolean compact) {
+        boolean hot = b.enabled && b.in(mx, my), press = b.enabled && isPressed(b.id);
+        if (orange || hot) {
+            int top = orange ? (hot ? OR_HTOP : OR_TOP) : OR_HTOP, bot = orange ? (hot ? OR_HBOT : OR_BOT) : OR_HBOT;
+            if (press) { top = Gfx.a(0xFF000000 | ((top & 0xFEFEFE) >> 1), 100); bot = Gfx.a(0xFF000000 | ((bot & 0xFEFEFE) >> 1), 100); }
+            ctx.fillGradient(b.x, b.y, b.x + b.w, b.y + b.h, fa(top, k), fa(bot, k));
+            frame(ctx, b.x, b.y, b.w, b.h, fa(OR_EDGE, k));
+        } else {
+            ctx.fill(b.x, b.y, b.x + b.w, b.y + b.h, fa(DARK, k));
+            frame(ctx, b.x, b.y, b.w, b.h, fa(EDGE, k));
+        }
+        int col = b.enabled || orange ? TEXT : FAINT;
+        int iw = 9, tw = compact ? 0 : tr.getWidth(b.label);
+        int gapx = compact ? 0 : 6;
+        int cxs = b.x + (b.w - (iw + gapx + tw)) / 2, cy = b.y + (b.h - 9) / 2 + (press ? 1 : 0);
+        if (compact) cxs = b.x + (b.w - iw) / 2;
+        Icons.draw(ctx, b.icon, cxs, cy, 1, fa(col, k));
+        if (!compact) ctx.drawText(tr, b.label, cxs + iw + gapx, cy + 1, fa(col, k), false);
+    }
+
+    @Override public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
+        super.renderBackground(ctx, mouseX, mouseY, delta);   // the world, softly blurred and darkened by Minecraft itself
+    }
+
+    @Override
+    public void render(DrawContext ctx, int mx, int my, float delta) {
+        aim(mx, my);
+        super.render(ctx, mx, my, delta);   // background + the (hidden) vanilla widgets
+        TextRenderer tr = textRenderer; float k = fade();
+        ctx.fill(0, 0, width, height, fa(0x58000000, k));
+
+        // top bar
+        for (Btn b : top) {
+            boolean orange = b.id.equals("return");
+            if (b.id.equals("profile")) {
+                ctx.fill(b.x, b.y, b.x + b.w, b.y + b.h, fa(DARK, k)); frame(ctx, b.x, b.y, b.w, b.h, fa(EDGE, k));
+                Icons.draw(ctx, "person", b.x + 6, b.y + (b.h - 9) / 2, 1, fa(TEXT, k));
+                ctx.drawText(tr, b.label, b.x + 6 + 9 + 6, b.y + (b.h - 8) / 2, fa(TEXT, k), false);
+            } else drawBtn(ctx, tr, b, orange, mx, my, k, true);
+        }
+        // logo + title
+        if (showLogo) {
+            Text logo = FrostLogo.get(); String name = "RENZO CLINT";
+            float sc = Math.max(1f, logoSize / 20f);
+            int nameW = Math.round(tr.getWidth(name) * 1.5f);
+            int logoW = logo != null ? Math.round(tr.getWidth(logo) * sc) : 0;
+            int tx = (width - (logoW + 8 + nameW)) / 2;
+            if (logo != null) { Gfx.push(ctx, tx, logoY, sc); ctx.drawText(tr, logo, 0, 0, fa(0xFFFFFFFF, k), false); Gfx.pop(ctx); }
+            Gfx.push(ctx, tx + logoW + 8, logoY + Math.max(2, (int) (logoSize * 0.3f)), 1.5f);
+            ctx.drawText(tr, name, 0, 0, fa(TEXT, k), true); Gfx.pop(ctx);
+        }
+        for (Btn b : center) drawBtn(ctx, tr, b, b.id.equals("store"), mx, my, k, false);
+        drawBtn(ctx, tr, disc, true, mx, my, k, false);
+        String ver = "Renzo Clint " + mc().getGameVersion();
+        ctx.drawText(tr, ver, (width - tr.getWidth(ver)) / 2, versionY, fa(MUTED, k), false);
+
+        if (showDiscord) {
+            boolean hot = discord.in(mx, my);
+            ctx.fill(cardX, cardY, cardX + cardW, cardY + cardH, fa(hot ? 0xF0161B2E : 0xF00D1020, k));
+            frame(ctx, cardX, cardY, cardW, cardH, fa(hot ? 0xFF5865F2 : 0xFF2B2F45, k));
+            Text dl = FrostLogo.discord();
+            if (dl != null) ctx.drawText(tr, dl, cardX + (cardW - 30) / 2, cardY + Math.max(4, cardH / 7), fa(0xFFFFFFFF, k), false);
+            String a = "JOIN OUR ", d = "DISCORD", c2 = "CLICK HERE";
+            int ly = cardY + cardH - 9 * 2 - 7;
+            int lw = tr.getWidth(a) + tr.getWidth(d);
+            ctx.drawText(tr, a, cardX + (cardW - lw) / 2, ly, fa(TEXT, k), true);
+            ctx.drawText(tr, d, cardX + (cardW - lw) / 2 + tr.getWidth(a), ly, fa(0xFF5865F2, k), true);
+            ctx.drawText(tr, c2, cardX + (cardW - tr.getWidth(c2)) / 2, ly + 10, fa(TEXT, k), true);
+        }
+        // names of the small icon buttons
+        for (Btn b : top) if (b.in(mx, my) && !b.id.equals("profile")) {
+            int w = tr.getWidth(b.label) + 8, x = Math.max(2, Math.min(width - w - 2, b.x + b.w - w)), y = b.y + b.h + 3;
+            ctx.fill(x, y, x + w, y + 12, 0xF0101010); frame(ctx, x, y, w, 12, EDGE_HOVER);
+            ctx.drawText(tr, b.label, x + 4, y + 2, b.enabled ? TEXT : MUTED, false);
+        }
+    }
+
+    private static void openUrl(String url) { launch(url); }
+    private static void openFolder(File f) { if (f.isDirectory() || f.mkdirs()) launch(f.getAbsolutePath()); }
+
+    /** Opens a folder or an https link with the system's own opener. Only ever called with the game folders and the Discord invite above. */
+    private static void launch(String target) {
+        try {
+            String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+            ProcessBuilder pb = os.contains("win") ? new ProcessBuilder("explorer.exe", target)
+                : os.contains("mac") ? new ProcessBuilder("open", target) : new ProcessBuilder("xdg-open", target);
+            pb.start();
+        } catch (Exception e) { Stats.notify("Could not open it: " + e.getMessage()); }
+    }
+}

@@ -12,6 +12,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.GameMenuScreen;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
@@ -35,6 +36,9 @@ public class FrostMenuMod implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             Stats.tick(client);
+            // ESC in a world: swap Minecraft's pause screen for the Renzo one (exact class match, so other screens are never touched)
+            if (client.world != null && client.currentScreen != null && client.currentScreen.getClass() == GameMenuScreen.class) client.setScreen(new RenzoPauseScreen());
+            RenzoPauseScreen.tickPending(client);
             sprint(client);
             // Right Shift also closes the menu (rising edge only, and never while typing in the search box)
             boolean shift = client.getWindow() != null && GLFW.glfwGetKey(client.getWindow().getHandle(), GLFW.GLFW_KEY_RIGHT_SHIFT) == GLFW.GLFW_PRESS;
