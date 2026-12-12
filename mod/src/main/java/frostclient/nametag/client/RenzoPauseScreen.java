@@ -215,7 +215,7 @@ public final class RenzoPauseScreen extends GameMenuScreen {
         aim(mx, my);
         super.render(ctx, mx, my, delta);   // background + the (hidden) vanilla widgets
         TextRenderer tr = textRenderer; float k = fade();
-        ctx.fill(0, 0, width, height, fa(0x60040A1A, k));
+        ctx.fillGradient(0, 0, width, height, fa(0xB30B1A44, k), fa(0xD9000000, k));   // navy at the top fading to black; the blurred world still shows through
 
         // top bar
         for (Btn b : top) {
