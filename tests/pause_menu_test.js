@@ -9,7 +9,7 @@ t('pause screen extends the vanilla one (keeps vanilla disconnect/save logic)', 
 t('ESC hook swaps only the exact vanilla class and only inside a world', /client\.world != null[^\n]*getClass\(\) == GameMenuScreen\.class[^\n]*new RenzoPauseScreen\(\)/.test(hook));
 t('pending follow-up is handled every tick', /RenzoPauseScreen\.tickPending\(client\)/.test(hook));
 t('only the launcher Discord invite is linked', (scr.match(/https?:\/\/[^"\s]+/g) || []).join() === 'https://discord.gg/KSjCUWbBGz' && fs.readFileSync(path.join(__dirname, '..', 'renderer/home.js'), 'utf8').includes("'https://discord.gg/KSjCUWbBGz'"));
-t('every button label of the spec is present', ['Resume Game', 'Singleplayer', 'Multiplayer', 'Cosmetics', 'Mods', 'Store', 'Disconnect and Return to Menu', 'RENZO CLINT'].every((l) => scr.includes(`"${l}"`)));
+t('every button label of the spec is present', ['Resume Game', 'Singleplayer', 'Multiplayer', 'Cosmetics', 'Mods', 'Store', 'Disconnect and Return to Menu', 'RENZO CLIENT'].every((l) => scr.includes(`"${l}"`)));
 t('unavailable features are inert (no action)', /new Btn\("cosm", "Cosmetics", "hanger", false, null\)/.test(scr) && /new Btn\("store", "Store", "store", false, null\)/.test(scr));
 const font = JSON.parse(fs.readFileSync(path.join(mod, 'resources/assets/frostclient/font/discord.json'), 'utf8'));
 t('discord font points at an existing texture', font.providers[0].file === 'frostclient:font/discord.png' && fs.existsSync(path.join(mod, 'resources/assets/frostclient/textures/font/discord.png')));
