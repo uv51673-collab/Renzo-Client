@@ -77,7 +77,8 @@ public final class RenzoPauseScreen extends GameMenuScreen {
         center.clear(); top.clear();
         s = Math.min(height / 909f, width / 1731f);
         int bh = Math.max(15, Math.round(50 * s)), gap = Math.max(2, Math.round(6 * s));
-        int bw = Math.min(Math.max(132, Math.round(360 * s)), width - 20);
+        int need0 = textRenderer.getWidth(lab("Disconnect and Return to Menu")) + 10 + 9 + 8 + 14;   // every button is as wide as the longest label needs
+        int bw = Math.min(Math.max(Math.max(132, Math.round(360 * s)), need0), width - 20);
         int ts = Math.max(18, Math.round(56 * s)), tg = Math.max(3, Math.round(12 * s)), margin = Math.max(6, Math.round(38 * s));
 
         // top-right bar: profile, instances, social, screenshots, settings, cosmetics, files, return
@@ -105,7 +106,7 @@ public final class RenzoPauseScreen extends GameMenuScreen {
         int cx = (width - bw) / 2;
         logoSize = Math.max(18, Math.round(70 * s));
         int y0 = Math.round(291 * s);
-        int need = 6 * bh + 5 * gap + gap * 3 + bh + 14;          // buttons, the gap, disconnect, version line
+        int need = 6 * bh + 5 * gap + gap * 4 + bh + 14;          // buttons, the gap, disconnect, version line
         if (y0 + need > height - 4) y0 = Math.max(ts + ty + 6, height - 4 - need);
         float tScale = 1.4f; int titleH = Math.round(9 * tScale), avail = y0 - 10 - (ty + ts + 2);
         wmScale = Math.min(1.5f, (avail - 3 - titleH) / 20f);                    // logo on top, the name under it
@@ -122,7 +123,7 @@ public final class RenzoPauseScreen extends GameMenuScreen {
         };
         int y = y0;
         for (Btn b : list) { b.x = cx; b.y = y; b.w = bw; b.h = bh; y += bh + gap; center.add(b); }
-        int dw = Math.min(width - 20, Math.max(Math.round(bw * 0.97f), textRenderer.getWidth(lab("Disconnect and Return to Menu")) + 9 + 6 + 20)), dy = y - gap + gap * 3;
+        int dw = bw, dy = y - gap + gap * 4;
         disc = new Btn("disc", "Disconnect and Return to Menu", "exit", vanillaDisconnect != null, () -> { });
         disc.x = (width - dw) / 2; disc.y = dy; disc.w = dw; disc.h = bh;
         versionY = dy + bh + Math.max(3, gap / 2 + 2);
@@ -209,8 +210,8 @@ public final class RenzoPauseScreen extends GameMenuScreen {
         }
         int col = b.enabled || solid ? TEXT : FAINT;
         int iw = 9, tw = compact ? 0 : tr.getWidth(lab(b.label));
-        int gapx = compact ? 0 : 6;
-        int cxs = b.x + (b.w - (iw + gapx + tw)) / 2, cy = b.y + (b.h - 9) / 2 + (press ? 1 : 0);
+        int gapx = compact ? 0 : 8;
+        int cxs = b.x + 10, cy = b.y + (b.h - 9) / 2 + (press ? 1 : 0);        // icon column on the left, labels line up under each other
         if (compact) cxs = b.x + (b.w - iw) / 2;
         Icons.draw(ctx, b.icon, cxs, cy, 1, fa(col, k));
         if (!compact) ctx.drawText(tr, lab(b.label), cxs + iw + gapx, cy + 1, fa(col, k), true);
