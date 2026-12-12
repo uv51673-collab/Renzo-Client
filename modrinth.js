@@ -542,7 +542,10 @@ function createModrinth({ installer, root, apiBase = 'https://api.modrinth.com/v
     if (!/^[0-9a-f]{40}$/.test(String(sha1))) return null;
     try {
       const v = (await api(`/version_file/${sha1}`, { ttl: TTL.project })).data;
-      return v && v.project_id && ID_RE.test(String(v.project_id)) ? { projectId: String(v.project_id), versionId: String(v.id), versionNumber: String(v.version_number || '') } : null;
+      if (!(v && v.project_id && ID_RE.test(String(v.project_id)))) return null;
+      const f = (v.files || []).find((x) => x && x.hashes && x.hashes.sha1 === sha1);
+      const file = f && typeof f.url === 'string' && f.hashes.sha512 && Number.isInteger(f.size) ? { url: f.url, sha1, sha512: f.hashes.sha512, size: f.size, filename: String(f.filename || '') } : null;
+      return { projectId: String(v.project_id), versionId: String(v.id), versionNumber: String(v.version_number || ''), file };
     } catch { return null; }
   }
 

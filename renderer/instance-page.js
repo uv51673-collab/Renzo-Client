@@ -77,9 +77,33 @@ function ipContentTab(it) {
     h('div', { class: 'ip-tools' },
       ipSearch(ip.q, 'Search mods and packs', (v) => { ip.q = v; paint(); }),
       ipIconBtn('refresh', 'Refresh', () => { ip.content = null; ipLoad('content', true); render(); }),
+      h('button', { class: 'btn', onclick: () => { ip.exp = ip.exp ? null : { name: `${it.loader === 'fabric' ? 'Fabric' : 'Vanilla'} ${it.mc} pack`, version: '1.0.0', format: 'modrinth', busy: false, result: null }; render(); } }, icon('download'), 'Export'),
       h('button', { class: 'btn primary ip-add', onclick: () => cbOpen(it) }, icon('plus'), 'Add')),
+    ip.exp ? ipExportPanel(it) : null,
     ip.err.content ? h('div', { class: 'note error' }, ip.err.content) : null,
     list);
+}
+
+function ipExportPanel(it) {
+  const e = ip.exp;
+  const field = (label, key, hint) => h('label', { class: 'ip-exp-f' }, h('span', {}, label), h('input', { class: 'input', value: e[key], 'aria-label': label, oninput: (ev) => { e[key] = ev.target.value; } }), hint ? h('small', { class: 'muted' }, hint) : null);
+  const fmt = (id, label, about) => h('button', { class: 'perf-profile', 'aria-pressed': String(e.format === id), onclick: () => { e.format = id; render(); } }, h('b', {}, label), h('small', {}, about));
+  const go = async () => {
+    e.busy = true; e.result = null; render();
+    const r = await window.frost.content.exportPack({ key: it.key, format: e.format, name: e.name, version: e.version });
+    e.busy = false; e.result = r.ok ? (r.cancelled ? null : r) : { error: r.error };
+    if (r.ok && !r.cancelled) toast('Modpack saved.');
+    render();
+  };
+  const r = e.result;
+  return h('div', { class: 'panel ip-exp' },
+    h('h3', {}, 'Export this instance as a modpack'),
+    h('p', { class: 'muted' }, 'Makes one file you can upload to Modrinth or CurseForge. Your worlds, screenshots and settings file are never included.'),
+    h('div', { class: 'perf-profiles' }, fmt('modrinth', 'Modrinth (.mrpack)', 'Mods found on Modrinth are linked, the rest is packed inside'), fmt('curseforge', 'CurseForge (.zip)', 'Mods installed from CurseForge are linked, the rest is packed inside')),
+    h('div', { class: 'ip-exp-row' }, field('Pack name', 'name'), field('Pack version', 'version', 'Letters, numbers and . _ + -')),
+    h('div', { class: 'actions' }, h('button', { class: 'btn primary', disabled: e.busy, onclick: go }, e.busy ? 'Building the pack…' : 'Choose where to save'), h('button', { class: 'btn', onclick: () => { ip.exp = null; render(); } }, 'Close')),
+    r && r.error ? h('div', { class: 'note error' }, r.error) : null,
+    r && r.file ? h('div', { class: 'note' }, `Saved: ${r.file}. ${r.listed} files are linked, ${r.overrides} are packed inside.`, r.notes && r.notes.length ? h('div', { class: 'muted' }, r.notes.join('; ')) : null) : null);
 }
 
 function ipContentRow(it, x) {

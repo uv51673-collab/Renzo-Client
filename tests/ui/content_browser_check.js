@@ -23,6 +23,7 @@ let ok = 0, bad = 0; const t = (n, c, x = '') => { c ? ok++ : bad++; console.log
         install: (o) => { window.__calls.push(['install', o.id]); window.__inst[o.id] = 1; return ok({ result: {} }); },
         remove: (o) => { window.__calls.push(['remove', o.filename]); delete window.__inst[o.filename.replace('.jar', '')]; return ok({ items: [] }); },
         details: () => ok({ project: { body: 'Long body text', url: 'https://modrinth.com/mod/x' }, versions: [{ name: 'v1', versionNumber: '1', channel: 'release', gameVersions: ['1.21.11'], date: '2026-01-01', changelog: 'Fixed stuff', dependencies: [] }] }),
+        exportPack: (o) => { window.__calls.push(['export', JSON.stringify(o)]); return ok({ file: '/home/u/pack.mrpack', listed: 3, overrides: 2, notes: [] }); },
         cancel: () => ok(), onProgress: () => () => {},
       };
       window.__inst['1'] = 1; window.__inst['2'] = 1;
@@ -38,6 +39,11 @@ let ok = 0, bad = 0; const t = (n, c, x = '') => { c ? ok++ : bad++; console.log
     await p.goto('file://' + path.join(__dirname, '../../renderer/index.html#instances'));
     await p.waitForSelector('.inst-card'); await p.click('.inst-card button:has-text("Details")'); await p.waitForSelector('.ip');
     const T = (s) => `${w}x${h}: ${s}`;
+    await p.click('.ip-tools button:has-text("Export")'); await p.waitForSelector('.ip-exp');
+    t(T('export panel opens with default name'), (await p.inputValue('.ip-exp input[aria-label="Pack name"]')) === 'Fabric 1.21.11 pack');
+    await p.click('.ip-exp .perf-profile:has-text("CurseForge")'); await p.click('.ip-exp button:has-text("Choose where to save")'); await p.waitForSelector('.ip-exp .note');
+    t(T('export sends format/name/version and shows the result'), await p.evaluate(() => { const c = window.__calls.find((x) => x[0] === 'export'); const o = JSON.parse(c[1]); return o.format === 'curseforge' && o.version === '1.0.0' && o.key === 'fabric-1.21.11'; }) && /3 files are linked, 2 are packed/.test(await p.textContent('.ip-exp .note')));
+    await p.click('.ip-exp button:has-text("Close")');
     await p.click('.ip-add'); await p.waitForSelector('.cb-card:not(.cb-skel)', { timeout: 3000 });
     t(T('Add opens the Content Browser'), (await p.textContent('.cb-top h1')) === 'Content Browser');
     t(T('count shows real total'), /Mods \(45 results\)/.test(await p.textContent('.cb-count')), await p.textContent('.cb-count'));

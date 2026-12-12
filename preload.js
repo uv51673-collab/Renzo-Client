@@ -68,6 +68,7 @@ contextBridge.exposeInMainWorld('frost', {
   content: {
     config: call('content:config'),
     setKey: call('content:setKey'),
+    exportPack: call('content:exportPack'),
     gameVersions: call('content:gameVersions'),
     categories: call('content:categories'),
     search: call('content:search'),
