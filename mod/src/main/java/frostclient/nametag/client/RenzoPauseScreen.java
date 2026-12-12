@@ -76,9 +76,9 @@ public final class RenzoPauseScreen extends GameMenuScreen {
         OR_TOP = shade(ACCENT_MAIN[ai], 1.0f); OR_BOT = shade(ACCENT_MAIN[ai], 0.72f); OR_HTOP = shade(ACCENT_LIGHT[ai], 0.95f); OR_HBOT = shade(ACCENT_MAIN[ai], 0.9f); OR_EDGE = ACCENT_LIGHT[ai];
         center.clear(); top.clear();
         s = Math.min(height / 909f, width / 1731f);
-        int bh = Math.max(15, Math.round(50 * s)), gap = Math.max(2, Math.round(6 * s));
+        int bh = Math.max(14, Math.round(44 * s)), gap = Math.max(2, Math.round(6 * s));
         int need0 = textRenderer.getWidth(lab("Disconnect and Return to Menu")) + 10 + 9 + 8 + 14;   // every button is as wide as the longest label needs
-        int bw = Math.min(Math.max(Math.max(132, Math.round(360 * s)), need0), width - 20);
+        int bw = Math.min(Math.max(112, Math.round(300 * s)), width - 20);
         int ts = Math.max(18, Math.round(56 * s)), tg = Math.max(3, Math.round(12 * s)), margin = Math.max(6, Math.round(38 * s));
 
         // top-right bar: profile, instances, social, screenshots, settings, cosmetics, files, return
@@ -123,7 +123,7 @@ public final class RenzoPauseScreen extends GameMenuScreen {
         };
         int y = y0;
         for (Btn b : list) { b.x = cx; b.y = y; b.w = bw; b.h = bh; y += bh + gap; center.add(b); }
-        int dw = bw, dy = y - gap + gap * 4;
+        int dw = Math.min(width - 20, Math.max(Math.round(bw * 0.97f), need0)), dy = y - gap + gap * 4;
         disc = new Btn("disc", "Disconnect and Return to Menu", "exit", vanillaDisconnect != null, () -> { });
         disc.x = (width - dw) / 2; disc.y = dy; disc.w = dw; disc.h = bh;
         versionY = dy + bh + Math.max(3, gap / 2 + 2);
@@ -210,8 +210,8 @@ public final class RenzoPauseScreen extends GameMenuScreen {
         }
         int col = b.enabled || solid ? TEXT : FAINT;
         int iw = 9, tw = compact ? 0 : tr.getWidth(lab(b.label));
-        int gapx = compact ? 0 : 8;
-        int cxs = b.x + 10, cy = b.y + (b.h - 9) / 2 + (press ? 1 : 0);        // icon column on the left, labels line up under each other
+        int gapx = compact ? 0 : 6;
+        int cxs = b.x + (b.w - (iw + gapx + tw)) / 2, cy = b.y + (b.h - 9) / 2 + (press ? 1 : 0);   // icon and label centred, as in the reference
         if (compact) cxs = b.x + (b.w - iw) / 2;
         Icons.draw(ctx, b.icon, cxs, cy, 1, fa(col, k));
         if (!compact) ctx.drawText(tr, lab(b.label), cxs + iw + gapx, cy + 1, fa(col, k), true);
