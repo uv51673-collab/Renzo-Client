@@ -1,0 +1,57 @@
+# Publishes the Renzo mod (the in-game menu / HUD jar) to Modrinth and/or CurseForge. Manual only: Actions -> "Publish mod" -> Run workflow.
+# Nothing runs by itself, and a site is skipped unless its token AND project id are set (see RELEASING.md, "Publishing the mod").
+name: Publish mod
+on:
+  workflow_dispatch:
+    inputs:
+      versions:
+        description: Minecraft versions to build and upload (space separated)
+        default: "1.21.11 1.21.10 1.21.9"
+      type:
+        description: Release type
+        type: choice
+        options: [release, beta, alpha]
+        default: release
+      changelog:
+        description: What changed
+        default: "See the Renzo Client release notes."
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+      CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+      MODRINTH_ID: ${{ vars.MODRINTH_ID }}
+      CURSEFORGE_ID: ${{ vars.CURSEFORGE_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check what is configured
+        shell: bash
+        run: |
+          [ -n "$MODRINTH_TOKEN" ] && [ -n "$MODRINTH_ID" ] && echo "Modrinth: on" || echo "Modrinth: off (needs secret MODRINTH_TOKEN and variable MODRINTH_ID)"
+          [ -n "$CURSEFORGE_TOKEN" ] && [ -n "$CURSEFORGE_ID" ] && echo "CurseForge: on" || echo "CurseForge: off (needs secret CURSEFORGE_TOKEN and variable CURSEFORGE_ID)"
+          if { [ -z "$MODRINTH_TOKEN" ] || [ -z "$MODRINTH_ID" ]; } && { [ -z "$CURSEFORGE_TOKEN" ] || [ -z "$CURSEFORGE_ID" ]; }; then echo "::error::Nothing to publish to. Set up Modrinth or CurseForge first."; exit 1; fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.2.0
+      - name: Build the mod for each version
+        shell: bash
+        run: bash tools/build-mods.sh ${{ inputs.versions }}
+      - name: Upload to Modrinth and CurseForge
+        shell: bash
+        env:
+          TYPE: ${{ inputs.type }}
+          CHANGELOG: ${{ inputs.changelog }}
+        run: |
+          MODV=$(grep '^mod_version=' mod/gradle.properties | cut -d= -f2)
+          pip install --quiet requests
+          python tools/publish-mod.py "$MODV" "$TYPE" "$CHANGELOG"

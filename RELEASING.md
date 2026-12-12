@@ -34,3 +34,19 @@
 Release workflow mod/ ko build karke jar launcher me bundle kar deta hai (assets/mods). Isliye Fabric launch par Fabric API + Renzo menu + skin mod
 users ke PC par apne aap install ho jaate hain. Mod ka version mod/gradle.properties (mod_version) me badlo.
 Mod sirf us Minecraft version ke liye bundle hota hai jo mod/gradle.properties me hai (abhi 1.21.11).
+
+## Mod ko Modrinth / CurseForge par publish karna
+Ye sirf in-game mod (menu + HUD) ke liye hai. Launcher ka release upar wale steps se hi hota hai. Workflow haath se chalta hai: GitHub -> Actions -> **Publish mod** -> Run workflow.
+
+1. **Project banao** (ek baar, apne account se):
+   - Modrinth: modrinth.com -> Dashboard -> Create a project (type: Mod). Project id Settings mein milta hai.
+   - CurseForge: authors.curseforge.com -> Create Project (Mods). Project id project page par "About Project" mein dikhta hai.
+   - Pehla upload dono jagah approval/review mein jaata hai.
+2. **Token banao**:
+   - Modrinth: Settings -> Personal access tokens (scopes: Create versions).
+   - CurseForge: authors.curseforge.com/account/api-tokens.
+3. **GitHub mein daalo** (repo -> Settings -> Secrets and variables -> Actions):
+   - Secrets: `MODRINTH_TOKEN`, `CURSEFORGE_TOKEN`
+   - Variables: `MODRINTH_ID`, `CURSEFORGE_ID`
+   - Jis site ka token aur id dono nahi hai, wo site skip ho jaati hai.
+4. **Run workflow**: Minecraft versions chuno (jaise `1.21.11 1.21.10 1.21.9`) aur changelog likho. Jo version compile nahi hota wo upload nahi hota.
