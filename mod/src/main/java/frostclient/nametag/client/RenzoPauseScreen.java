@@ -107,9 +107,11 @@ public final class RenzoPauseScreen extends GameMenuScreen {
         int y0 = Math.round(291 * s);
         int need = 6 * bh + 5 * gap + gap * 3 + bh + 14;          // buttons, the gap, disconnect, version line
         if (y0 + need > height - 4) y0 = Math.max(ts + ty + 6, height - 4 - need);
-        wmScale = Math.min(3f, (y0 - 6 - (ty + ts + 2)) / 20f);       // the logo sits big and faint behind the title, below the top bar
-        showLogo = wmScale >= 1f;
-        logoY = y0 - 4 - Math.round(20 * wmScale);
+        float tScale = 1.4f; int titleH = Math.round(9 * tScale), avail = y0 - 10 - (ty + ts + 2);
+        wmScale = Math.min(1.5f, (avail - 3 - titleH) / 20f);                    // logo on top, the name under it
+        showLogo = avail >= titleH + 2;
+        if (wmScale < 0.8f) wmScale = 0f;                                        // too little room: the name alone
+        logoY = y0 - 10 - (Math.round(20 * wmScale) + (wmScale > 0 ? 3 : 0) + titleH);
         Btn[] list = {
             new Btn("resume", "Resume Game", "play", true, () -> mc().setScreen(null)),
             new Btn("single", "Singleplayer", "person", vanillaDisconnect != null, () -> { }),
@@ -239,14 +241,17 @@ public final class RenzoPauseScreen extends GameMenuScreen {
                 ctx.drawText(tr, lab(b.label), b.x + 6 + 8 * sc + 6, b.y + (b.h - 8) / 2, fa(TEXT, k), true);
             } else drawBtn(ctx, tr, b, solid, mx, my, k, true);
         }
-        // logo to the left of the title, as in the reference
+        // logo on top, the name centred under it
         if (showLogo) {
             Text logo = FrostLogo.get(); Text title = FrostLogo.ui("RENZO CLIENT");
-            float ls = Math.min(1.6f, Math.max(1f, wmScale * 0.55f)), ts2 = Math.max(1.4f, ls * 1.1f);
-            int lw = logo != null ? Math.round(tr.getWidth(logo) * ls) : 0, tw = Math.round(tr.getWidth(title) * ts2), gapL = 6;
-            int x0 = (width - (lw + gapL + tw)) / 2, ch = Math.round(20 * ls);
-            if (logo != null) { Gfx.push(ctx, x0, logoY, ls); ctx.drawText(tr, logo, 0, 0, fa(0xFFFFFFFF, k), false); Gfx.pop(ctx); }
-            Gfx.push(ctx, x0 + lw + gapL, logoY + (ch - 9 * ts2) / 2f, ts2); ctx.drawText(tr, title, 0, 0, fa(TEXT, k), true); Gfx.pop(ctx);
+            float ts2 = 1.4f; int y = logoY;
+            if (logo != null && wmScale > 0) {
+                int lw = Math.round(tr.getWidth(logo) * wmScale);
+                Gfx.push(ctx, (width - lw) / 2f, y, wmScale); ctx.drawText(tr, logo, 0, 0, fa(0xFFFFFFFF, k), false); Gfx.pop(ctx);
+                y += Math.round(20 * wmScale) + 3;
+            }
+            int tw = Math.round(tr.getWidth(title) * ts2);
+            Gfx.push(ctx, (width - tw) / 2f, y, ts2); ctx.drawText(tr, title, 0, 0, fa(TEXT, k), true); Gfx.pop(ctx);
         }
         for (Btn b : center) drawBtn(ctx, tr, b, b.id.equals("store"), mx, my, k, false);
         drawBtn(ctx, tr, disc, true, mx, my, k, false);
