@@ -123,7 +123,7 @@ public final class RenzoPauseScreen extends GameMenuScreen {
         versionY = dy + bh + Math.max(3, gap / 2 + 2);
 
         // Discord card, bottom right, only if it does not touch the centre column
-        cardW = Math.max(86, Math.round(289 * s)); cardH = Math.max(50, Math.round(185 * s));
+        cardW = Math.max(Math.round(289 * s), textRenderer.getWidth(FrostLogo.ui("JOIN OUR DISCORD")) + 14); cardH = Math.max(58, Math.round(185 * s));
         cardX = width - margin - cardW; cardY = height - Math.max(6, Math.round(48 * s)) - cardH;
         showDiscord = cardX > cx + bw + 8 && cardY > ty + ts + 6;
         discord = new Btn("discord", "Discord", "", true, () -> openUrl(DISCORD));
