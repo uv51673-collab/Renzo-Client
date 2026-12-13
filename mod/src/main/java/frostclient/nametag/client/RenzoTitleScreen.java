@@ -27,8 +27,8 @@ public final class RenzoTitleScreen extends TitleScreen {
     private final int[] bx = new int[5], by = new int[5], bw = new int[5], bh = new int[5];
     private final float[] glow = new float[5];
     private final long openedAt = System.nanoTime();
-    private long lastNs = System.nanoTime(), pressedAt;
-    private int pressed = -1, logoY, titleY;
+    private long lastNs = System.nanoTime();
+    private int logoY, titleY;
     private boolean showTitle = true;
 
     public RenzoTitleScreen() { super(); }
@@ -68,12 +68,6 @@ public final class RenzoTitleScreen extends TitleScreen {
             w.setX(bx[i]); w.setY(by[i]); w.setWidth(bw[i]); w.setHeight(bh[i]);
             w.setAlpha(0f);
         }
-    }
-
-    @Override
-    public boolean mouseClicked(double mx, double my, int button) {
-        for (int i = 0; i < 5; i++) if (vanilla[i] != null && vanilla[i].active && in(i, (int) mx, (int) my)) { pressed = i; pressedAt = System.nanoTime(); }
-        return super.mouseClicked(mx, my, button);
     }
 
     private boolean in(int i, int mx, int my) { return mx >= bx[i] && mx < bx[i] + bw[i] && my >= by[i] && my < by[i] + bh[i]; }
@@ -127,11 +121,9 @@ public final class RenzoTitleScreen extends TitleScreen {
             if (w == null) continue;
             boolean active = w.active, hot = active && (in(i, mx, my) || w.isFocused());
             glow[i] += ((hot ? 1f : 0f) - glow[i]) * Math.min(1f, dt * 14f);                             // smooth hover
-            boolean press = pressed == i && now - pressedAt < 90_000_000L;
             float g = glow[i];
-            int x = bx[i], y = by[i] + (press ? 1 : 0), bwid = bw[i], bhei = bh[i];
+            int x = bx[i], y = by[i], bwid = bw[i], bhei = bh[i];
             int top = active ? lerp(0xC8241A4E, 0xE05B34C8, g) : 0xA0202030, bot = active ? lerp(0xC8120C2C, 0xE0341C84, g) : 0xA0121220;
-            if (press) { top = shade(top, 0.75f); bot = shade(bot, 0.75f); }
             ctx.fill(x + 1, y + bhei, x + bwid - 1, y + bhei + 1, fa(0x55000000, k));                       // soft shadow
             ctx.fillGradient(x, y, x + bwid, y + bhei, fa(top, k), fa(bot, k));
             frame(ctx, x, y, bwid, bhei, fa(active ? lerp(VIOLET_DEEP | 0xFF000000, VIOLET_LIGHT, g) : 0xFF3A3A4C, k));
