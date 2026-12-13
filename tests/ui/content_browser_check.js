@@ -19,7 +19,8 @@ let ok = 0, bad = 0; const t = (n, c, x = '') => { c ? ok++ : bad++; console.log
           if (o.source === 'curseforge') return ok({ hits: [], total: 0 }).then(() => ({ ok: false, error: 'CurseForge needs an API key.' }));
           return new Promise((r) => setTimeout(() => r({ ok: true, total: 45, hits: Array.from({ length: 20 }, (_, i) => mk(o.offset + i + 1, 'modrinth')) }), 40)); },
         installed: () => ok({ items: Object.keys(window.__inst).map((id) => ({ projectId: id, filename: id + '.jar', managed: true })) }),
-        updates: () => ok({ updates: [{ projectId: '2', latest: '2' }] }),
+        updates: () => ok({ updates: [{ projectId: '2', filename: 'two.jar', current: '1.0', latest: '2.0' }, { projectId: '5', filename: 'five.jar', current: '1', latest: '1.1' }] }),
+        update: (o) => { window.__calls.push(['update', o.id, o.source]); return ok({ result: {} }); },
         install: (o) => { window.__calls.push(['install', o.id]); window.__inst[o.id] = 1; return ok({ result: {} }); },
         remove: (o) => { window.__calls.push(['remove', o.filename]); delete window.__inst[o.filename.replace('.jar', '')]; return ok({ items: [] }); },
         details: () => ok({ project: { body: 'Long body text', url: 'https://modrinth.com/mod/x' }, versions: [{ name: 'v1', versionNumber: '1', channel: 'release', gameVersions: ['1.21.11'], date: '2026-01-01', changelog: 'Fixed stuff', dependencies: [] }] }),
@@ -44,6 +45,12 @@ let ok = 0, bad = 0; const t = (n, c, x = '') => { c ? ok++ : bad++; console.log
     await p.click('.ip-exp .perf-profile:has-text("CurseForge")'); await p.click('.ip-exp button:has-text("Choose where to save")'); await p.waitForSelector('.ip-exp .note');
     t(T('export sends format/name/version and shows the result'), await p.evaluate(() => { const c = window.__calls.find((x) => x[0] === 'export'); const o = JSON.parse(c[1]); return o.format === 'curseforge' && o.version === '1.0.0' && o.key === 'fabric-1.21.11'; }) && /3 files are linked, 2 are packed/.test(await p.textContent('.ip-exp .note')));
     await p.click('.ip-exp button:has-text("Close")');
+    await p.evaluate(() => { window.__calls.length = 0; });
+    await p.click('.ip-upd-btn'); await p.waitForSelector('.ip-upd .ip-upd-list');
+    t(T('Update all lists the mods with older to newer versions'), (await p.$$('.ip-upd-list li')).length === 2 && /1\.0 → 2\.0/.test(await p.textContent('.ip-upd-list')));
+    await p.click('.ip-upd button:has-text("Update all (2)")'); await p.waitForSelector('.ip-upd:has-text("2 of 2 updated")', { timeout: 3000 });
+    t(T('Update all runs the real update for every listed mod'), await p.evaluate(() => { const u = window.__calls.filter((c) => c[0] === 'update'); return u.length === 2 && u[0][1] === '2' && u[1][1] === '5' && u[0][2] === 'modrinth'; }));
+    await p.click('.ip-upd button:has-text("Close")');
     await p.click('.ip-add'); await p.waitForSelector('.cb-card:not(.cb-skel)', { timeout: 3000 });
     t(T('Add opens the Content Browser'), (await p.textContent('.cb-top h1')) === 'Content Browser');
     t(T('count shows real total'), /Mods \(45 results\)/.test(await p.textContent('.cb-count')), await p.textContent('.cb-count'));

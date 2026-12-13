@@ -78,10 +78,53 @@ function ipContentTab(it) {
       ipSearch(ip.q, 'Search mods and packs', (v) => { ip.q = v; paint(); }),
       ipIconBtn('refresh', 'Refresh', () => { ip.content = null; ipLoad('content', true); render(); }),
       h('button', { class: 'btn', onclick: () => { ip.exp = ip.exp ? null : { name: `${it.loader === 'fabric' ? 'Fabric' : 'Vanilla'} ${it.mc} pack`, version: '1.0.0', format: 'modrinth', busy: false, result: null }; render(); } }, icon('download'), 'Export'),
+      h('button', { class: 'btn ip-upd-btn', onclick: () => ipUpdOpen(it) }, icon('refresh'), 'Update all'),
       h('button', { class: 'btn primary ip-add', onclick: () => cbOpen(it) }, icon('plus'), 'Add')),
     ip.exp ? ipExportPanel(it) : null,
+    ip.upd ? ipUpdatePanel(it) : null,
     ip.err.content ? h('div', { class: 'note error' }, ip.err.content) : null,
     list);
+}
+
+/* Update all mods: checks Modrinth for newer versions of the managed mods, then updates them one by one with the same backend as the single Update button. */
+async function ipUpdOpen(it) {
+  if (ip.upd && ip.upd.phase === 'running') return;
+  if (typeof gameBusy === 'function' && gameBusy()) { toast('Close Minecraft first, then update the mods.'); return; }
+  ip.upd = { phase: 'checking', list: [], done: 0, failed: [], cur: '' }; render();
+  const u = ip.upd;
+  const r = await window.frost.content.updates({ key: it.key, type: 'mod' });
+  if (ip.upd !== u) return;
+  if (!r.ok) { u.phase = 'error'; u.msg = r.error || 'Could not check for updates.'; } else { u.list = r.updates || []; u.phase = u.list.length ? 'ready' : 'none'; }
+  render();
+}
+async function ipUpdRun(it) {
+  const u = ip.upd; if (!u || u.phase !== 'ready') return;
+  u.phase = 'running'; u.done = 0; u.failed = []; render();
+  for (const x of u.list) {
+    u.cur = x.filename; render();
+    const r = await window.frost.content.update({ key: it.key, source: 'modrinth', type: 'mod', id: String(x.projectId), title: x.filename });
+    if (!r.ok) u.failed.push(`${x.filename}: ${r.error || 'failed'}`);
+    u.done++;
+  }
+  u.phase = 'finished'; ip.content = null; ipLoad('content', true); render();
+  toast(u.failed.length ? `${u.list.length - u.failed.length} updated, ${u.failed.length} failed.` : 'All mods updated.');
+}
+function ipUpdatePanel(it) {
+  const u = ip.upd;
+  const body = u.phase === 'checking' ? h('p', { class: 'muted' }, 'Checking Modrinth for newer versions…')
+    : u.phase === 'error' ? h('div', { class: 'note error' }, u.msg)
+    : u.phase === 'none' ? h('p', {}, 'All your mods are up to date.')
+    : u.phase === 'running' ? h('p', {}, `Updating ${Math.min(u.done + 1, u.list.length)} of ${u.list.length}: ${u.cur}`)
+    : u.phase === 'finished' ? h('div', {}, h('p', {}, `${u.list.length - u.failed.length} of ${u.list.length} updated.`), ...u.failed.map((f) => h('div', { class: 'note error' }, f)))
+    : h('div', {}, h('p', {}, `${u.list.length} mod${u.list.length === 1 ? '' : 's'} can be updated:`),
+      h('ul', { class: 'ip-upd-list' }, ...u.list.map((x) => h('li', {}, h('b', {}, x.filename), h('small', {}, ` ${x.current || '?'} → ${x.latest || '?'}`)))));
+  return h('div', { class: 'panel ip-exp ip-upd' },
+    h('h2', {}, 'Update all mods'),
+    body,
+    h('div', { class: 'actions' },
+      u.phase === 'ready' ? h('button', { class: 'btn primary', onclick: () => ipUpdRun(it) }, `Update all (${u.list.length})`) : null,
+      h('button', { class: 'btn', disabled: u.phase === 'running', onclick: () => { ip.upd = null; render(); } }, 'Close')),
+    h('p', { class: 'footer-note' }, 'Only mods installed from Modrinth can be checked. The old file is removed only after the new one downloaded.'));
 }
 
 function ipExportPanel(it) {
