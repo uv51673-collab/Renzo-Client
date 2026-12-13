@@ -66,6 +66,7 @@ const mock = () => {
       await p.evaluate(() => { location.hash = '#home'; }); await p.waitForTimeout(150);
       for (const id of ['versions', 'instances', 'mods', 'performance', 'skins', 'accounts', 'servers', 'crash', 'settings', 'about']) {
         await p.evaluate((i) => { location.hash = '#' + i; }, id); await p.waitForTimeout(150);
+        if (process.env.SHOTS && w === 1180) await p.screenshot({ path: path.join(process.env.SHOTS, `page-${id}.png`) });
         t(`#${id} page still opens`, (await p.$eval('#page', (e) => e.textContent.length)) > 20);
       }
       await p.evaluate(() => { location.hash = '#home'; }); await p.waitForTimeout(150);

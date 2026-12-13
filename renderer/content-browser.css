@@ -122,3 +122,6 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .stage > .chars .char.side { display: none; }
 .stage > .chars .char.center { --px: calc(var(--pxc) * 1.15); }
 .stage > .chars { right: clamp(24px, 7%, 110px); bottom: 26px; }
+
+/* Every page other than Home gets a soft navy scrim so text on the scene stays easy to read (Home keeps the open aurora) */
+.page:not(:has(.home)) { background: linear-gradient(180deg, rgba(7, 19, 41, .50), rgba(7, 19, 41, .66)); }
