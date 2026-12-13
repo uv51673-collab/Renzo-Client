@@ -88,3 +88,23 @@
 /* Launcher background: snowy aurora night, darkened so text stays readable */
 body { background: linear-gradient(180deg, rgba(5, 10, 28, .50), rgba(5, 10, 28, .74)), url("../assets/renzo/aurora-bg.webp") center / cover no-repeat fixed, var(--ink); }
 .page { background: transparent; }
+
+/* Home stage laid out like a game-launcher hero: title and Launch on the left, the skin standing on the right, over the night scene */
+.stage { padding: 0; border-radius: 26px; border: 1px solid rgba(120, 160, 255, .28); box-shadow: 0 20px 60px rgba(2, 6, 22, .55);
+  background: linear-gradient(90deg, rgba(4, 9, 26, .86) 0%, rgba(4, 9, 26, .45) 55%, rgba(4, 9, 26, .12) 100%), url("../assets/renzo/aurora-bg.webp") 62% 40% / cover no-repeat, #0b1230; }
+.stage .scene, .stage .mascot { display: none; }
+.stage-info { top: 34px; left: 36px; z-index: 2; }
+.hero-label { display: none; }
+.hero-ver { font-size: clamp(34px, 4.6vw, 58px); }
+.hero-ver::before { content: "Renzo "; }
+.stage > .launch { position: absolute; left: 36px; bottom: 34px; margin: 0; z-index: 2; border-radius: 14px; box-shadow: 0 0 0 1px rgba(111, 170, 255, .6), 0 14px 40px rgba(47, 107, 224, .5); }
+.stage > .launch .go { border-radius: 14px 0 0 14px; padding: 14px 44px 14px 36px; text-align: left; }
+.stage > .launch .more { border-radius: 0 14px 14px 0; width: 52px; }
+.stage > .launch .go b { font-size: 18px; letter-spacing: .06em; text-transform: uppercase; }
+.stage > .chars { position: absolute; right: clamp(16px, 6%, 90px); bottom: 14px; margin: 0; z-index: 1; justify-content: flex-end; }
+.stage > .chars .char.side { opacity: .8; }
+.stage .char-name { text-shadow: 0 1px 6px rgba(0, 0, 0, .7); }
+@media (max-width: 820px) { .stage > .chars .char.side { display: none; } .stage > .launch .go { padding: 12px 26px 12px 22px; } }
+.stage > .chars .char.side { display: none; }
+.stage > .chars .char.center { --px: calc(var(--pxc) * 1.15); }
+.stage > .chars { right: clamp(24px, 7%, 110px); bottom: 26px; }
