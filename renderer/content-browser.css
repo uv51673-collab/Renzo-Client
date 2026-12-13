@@ -125,3 +125,5 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 
 /* Every page other than Home gets a soft navy scrim so text on the scene stays easy to read (Home keeps the open aurora) */
 .page:not(:has(.home)) { background: linear-gradient(180deg, rgba(7, 19, 41, .50), rgba(7, 19, 41, .66)); }
+.hero-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.hero-row .hero-prof { margin-top: 0; cursor: pointer; font-family: inherit; }

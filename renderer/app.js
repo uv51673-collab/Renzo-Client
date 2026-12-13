@@ -528,7 +528,7 @@ function charSlot(profile, pos) {
   }
   const skin = skinFor(profile);
   return h('button', { class: cls, 'aria-label': `Select profile ${profile.name}`, onclick: () => selectProfile(profile.id) },
-    h('div', { class: 'char-body' }, Player3D.build({ skin, model: profile.model, angle: ANGLE[pos] }).el, h('span', { class: 'plate' })),
+    h('div', { class: 'char-body' }, Player3D.build({ skin, model: profile.model, angle: ANGLE[pos], cape: capeFor(profile) }).el, h('span', { class: 'plate' })),
     h('span', { class: 'char-name' }, profile.name),
     skin ? null : h('span', { class: 'char-sub' }, 'No skin yet'));
 }
@@ -596,7 +596,10 @@ function legacyHomePage() {
       h('div', { class: 'hero-label' }, 'Selected version'),
       h('div', { class: 'hero-ver' }, sel || 'Choose a version'),
       h('div', { class: 'tags' }, h('span', { class: 'tag' }, sel ? loaderLabel(sel) : 'Vanilla'), h('span', { class: `tag ${javaStatus().kind}` }, javaStatus().text)),
-      h('a', { class: 'hero-prof', href: '#skins', title: 'Profiles and skins' }, icon('user'), prof ? `Playing as ${prof.name}` : 'No profile yet · add one'),
+      h('div', { class: 'hero-row' },
+        h('a', { class: 'hero-prof', href: '#skins', title: 'Profiles and skins' }, icon('user'), prof ? `Playing as ${prof.name}` : 'No profile yet · add one'),
+        prof ? h('button', { class: 'hero-prof', title: prof.cape ? 'Replace the cape' : 'Import a cape (PNG)', onclick: () => importCape(prof) }, icon('capes'), prof.cape ? (prof.cape.frames > 1 ? `Cape · animated (${prof.cape.frames} frames)` : 'Cape · set') : 'Add a cape') : null,
+        prof && prof.cape ? h('button', { class: 'hero-prof', title: 'Remove the cape', onclick: () => act(window.frost.capes.remove(prof.id), 'Cape removed.') }, icon('close'), 'Remove') : null),
     ),
     h('div', { class: 'chars' }, charSlot(l, 'left'), charSlot(c, 'center'), charSlot(r, 'right')),
     h('div', { class: 'launch' },
