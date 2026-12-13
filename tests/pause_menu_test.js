@@ -6,6 +6,7 @@ const J = path.join(mod, 'java/frostclient/nametag/client');
 const scr = fs.readFileSync(path.join(J, 'RenzoPauseScreen.java'), 'utf8');
 const hook = fs.readFileSync(path.join(J, 'FrostMenuMod.java'), 'utf8');
 t('pause screen extends the vanilla one (keeps vanilla disconnect/save logic)', /class RenzoPauseScreen extends GameMenuScreen/.test(scr));
+t('ESC pause menu is switched off for now (PAUSE_MENU_ON = false)', /PAUSE_MENU_ON = false/.test(hook));
 t('ESC hook swaps only the exact vanilla class and only inside a world', /client\.world != null[^\n]*getClass\(\) == GameMenuScreen\.class[^\n]*new RenzoPauseScreen\(\)/.test(hook));
 t('pending follow-up is handled every tick', /RenzoPauseScreen\.tickPending\(client\)/.test(hook));
 t('only the launcher Discord invite is linked', (scr.match(/https?:\/\/[^"\s]+/g) || []).join() === 'https://discord.gg/KSjCUWbBGz' && fs.readFileSync(path.join(__dirname, '..', 'renderer/home.js'), 'utf8').includes("'https://discord.gg/KSjCUWbBGz'"));

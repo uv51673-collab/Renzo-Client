@@ -21,6 +21,9 @@ import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 public class FrostMenuMod implements ClientModInitializer {
+    /** The Renzo ESC pause menu is finished but switched off for now; set to true to bring it back. */
+    static final boolean PAUSE_MENU_ON = false;
+
     private static final int[] COLORS = { 0xFF38BDF8, 0xFF7CFC9A, 0xFFFFD166, 0xFFFF6B6B, 0xFFC792EA, 0xFFFFA45C };
     private static KeyBinding openMenu, addWaypoint, openEditor, stopwatch;
     private static boolean sprintHeld, shiftDown;
@@ -37,7 +40,7 @@ public class FrostMenuMod implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             Stats.tick(client);
             // ESC in a world: swap Minecraft's pause screen for the Renzo one (exact class match, so other screens are never touched)
-            if (client.world != null && client.currentScreen != null && client.currentScreen.getClass() == GameMenuScreen.class) client.setScreen(new RenzoPauseScreen());
+            if (PAUSE_MENU_ON && client.world != null && client.currentScreen != null && client.currentScreen.getClass() == GameMenuScreen.class) client.setScreen(new RenzoPauseScreen());
             RenzoPauseScreen.tickPending(client);
             sprint(client);
             // Right Shift also closes the menu (rising edge only, and never while typing in the search box)
