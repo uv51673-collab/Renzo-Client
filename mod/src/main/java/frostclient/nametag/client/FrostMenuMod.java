@@ -13,6 +13,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.GameMenuScreen;
+import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
@@ -23,6 +24,8 @@ import org.lwjgl.glfw.GLFW;
 public class FrostMenuMod implements ClientModInitializer {
     /** The Renzo ESC pause menu is finished but switched off for now; set to true to bring it back. */
     static final boolean PAUSE_MENU_ON = false;
+    /** The Renzo main menu (title screen). */
+    static final boolean TITLE_MENU_ON = true;
 
     private static final int[] COLORS = { 0xFF38BDF8, 0xFF7CFC9A, 0xFFFFD166, 0xFFFF6B6B, 0xFFC792EA, 0xFFFFA45C };
     private static KeyBinding openMenu, addWaypoint, openEditor, stopwatch;
@@ -41,6 +44,7 @@ public class FrostMenuMod implements ClientModInitializer {
             Stats.tick(client);
             // ESC in a world: swap Minecraft's pause screen for the Renzo one (exact class match, so other screens are never touched)
             if (PAUSE_MENU_ON && client.world != null && client.currentScreen != null && client.currentScreen.getClass() == GameMenuScreen.class) client.setScreen(new RenzoPauseScreen());
+            if (TITLE_MENU_ON && client.world == null && client.currentScreen != null && client.currentScreen.getClass() == TitleScreen.class) client.setScreen(new RenzoTitleScreen());
             RenzoPauseScreen.tickPending(client);
             sprint(client);
             // Right Shift also closes the menu (rising edge only, and never while typing in the search box)

@@ -16,7 +16,19 @@ final class FrostLogo {
     private static Text discord;
     private static boolean triedDiscord;
     private static final Map<String, Text> UI = new HashMap<>();
+    private static final Text[] BG = new Text[24];
     private FrostLogo() { }
+    /** Tile 0..23 of the title-screen background (6 columns x 4 rows of 128x108, custom font "frostclient:renzo_bg"). Null if it cannot be built. */
+    static Text bgTile(int i) {
+        if (i < 0 || i >= BG.length) return null;
+        if (BG[i] == null) {
+            try {
+                JsonObject o = new JsonObject(); o.addProperty("text", String.valueOf((char) (0xE000 + i))); o.addProperty("font", "frostclient:renzo_bg");
+                BG[i] = TextCodecs.CODEC.parse(JsonOps.INSTANCE, o).result().orElse(null);
+            } catch (Throwable t) { BG[i] = null; }
+        }
+        return BG[i];
+    }
     /** A label in the Renzo UI font (Inter SemiBold, frostclient:ui; Minecraft's own font fills any missing glyph). Falls back to plain text. */
     static Text ui(String label) {
         return UI.computeIfAbsent(label, k -> {
