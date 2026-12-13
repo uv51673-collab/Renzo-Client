@@ -39,26 +39,18 @@ const mock = () => {
     p.on('requestfailed', (r) => bad.push('requestfailed ' + r.url()));
     await p.addInitScript(mock);
     await p.goto('file://' + root + '/renderer/index.html');
-    await p.waitForSelector('.r-home'); await p.waitForTimeout(500);
+    await p.waitForSelector('.stage'); await p.waitForTimeout(500);
     const imgs = await p.$$eval('img', (is) => is.map((i) => ({ s: i.getAttribute('src'), ok: i.complete && i.naturalWidth > 0 })));
-    t(`${w}x${h}: all ${imgs.length} images loaded`, imgs.length >= 6 && imgs.every((i) => i.ok), JSON.stringify(imgs.filter((i) => !i.ok)));
+    t(`${w}x${h}: all ${imgs.length} images loaded`, imgs.length >= 1 && imgs.every((i) => i.ok), JSON.stringify(imgs.filter((i) => !i.ok)));
     const navs = await p.$$eval('#nav .rail-item', (a) => a.map((x) => x.textContent.trim()));
     t(`${w}x${h}: rail has Play, Versions, Instances, Mods, Skins, New, Settings`, navs.join(',') === 'Play,Versions,Instances,Mods,Skins,New,Settings', navs.join(','));
     t(`${w}x${h}: every rail entry is an icon with its label underneath`, await p.$$eval('#nav .rail-item', (a) => a.every((x) => x.querySelector('svg') && x.querySelector('span') && getComputedStyle(x).flexDirection === 'column' && x.querySelector('span').getBoundingClientRect().top >= x.querySelector('svg').getBoundingClientRect().bottom - 1)));
     t(`${w}x${h}: New and Settings are pinned at the bottom of the rail`, await p.evaluate(() => { const g = document.querySelector('#nav a[title="Settings"]').getBoundingClientRect(); const pl = document.querySelector('#nav [aria-label="New instance"]').getBoundingClientRect(); const r = document.getElementById('nav').getBoundingClientRect(); return pl.bottom <= g.top + 1 && r.bottom - g.bottom < 60; }));
     t(`${w}x${h}: account chip is in the title bar`, await p.evaluate(() => { const c = document.querySelector('#topbar #acct-tile'); return Boolean(c) && /Offline account/.test(c.textContent) && c.getBoundingClientRect().top < 50; }));
-    t(`${w}x${h}: no "Your servers" card, the skin stands in the launch stage`, !/Your servers/.test(await p.$eval('.r-home', (e) => e.textContent)) && (await p.$$('.r-stage-skin')).length === 1);
     const ov = await p.evaluate(() => { const pg = document.getElementById('page'); return document.documentElement.scrollWidth > innerWidth || pg.scrollWidth > pg.clientWidth; });
     t(`${w}x${h}: no horizontal overflow`, !ov);
     t(`${w}x${h}: footer visible`, await p.$eval('.footbar', (f) => f.getBoundingClientRect().bottom <= innerHeight + 1));
-    const txt = await p.$eval('.r-l2-tx small', (e) => e.textContent);
-    t(`${w}x${h}: hero shows real version+loader`, /1\.21\.11/.test(txt) && /Fabric/.test(txt), txt);
     t(`${w}x${h}: icons rendered`, await p.$$eval('#nav svg, .acct-tile svg', (s) => s.every((x) => x.children.length >= 1)));
-    t(`${w}x${h}: instance tiles show real instances`, (await p.$$eval('.r-ptile:not(.add)', (a) => a.length)) === 2 && /Played 3 h ago/.test(await p.$eval('.r-ptiles', (e) => e.textContent)) && /Never played/.test(await p.$eval('.r-ptiles', (e) => e.textContent)));
-    t(`${w}x${h}: library totals are sums`, (await p.$$eval('.r-stat b', (a) => a.map((x) => x.textContent).join(','))) === '3,14,1,2');
-    t(`${w}x${h}: Playtime shows real totals`, /12 h 45 min/.test(await p.$eval('.r-play', (e) => e.textContent)) && (await p.$$eval('.r-bars span', (a) => a.length)) === 7 && /3 h 30 min/.test(await p.$eval('.r-play', (e) => e.textContent)));
-    const distort = await p.$$eval('.r-thumb', (is) => is.map((i) => i.naturalWidth / i.naturalHeight));
-    t(`${w}x${h}: thumbnails keep aspect (object-fit)`, (await p.$$eval('.r-thumb', (is) => is.every((i) => getComputedStyle(i).objectFit === 'cover'))) && distort.length === 1);
     if (w === 1180) {
       await p.click('#acct-tile'); await p.waitForTimeout(150);
       t('avatar tile opens the account panel', (await p.$$eval('#acct-pop .acct-row', (a) => a.length)) === 2 && /OTHER ACCOUNTS/.test(await p.$eval('#acct-pop', (e) => e.textContent)) && /Add account/.test(await p.$eval('#acct-pop', (e) => e.textContent)) && (await p.$$eval('#acct-pop .dot', (a) => a.length)) === 1);
@@ -77,8 +69,6 @@ const mock = () => {
         t(`#${id} page still opens`, (await p.$eval('#page', (e) => e.textContent.length)) > 20);
       }
       await p.evaluate(() => { location.hash = '#home'; }); await p.waitForTimeout(150);
-      await p.click('.r-short[href="#mods"]'); await p.waitForTimeout(150);
-      t('Quick Play Mods shortcut works', (await p.evaluate(() => location.hash)) === '#mods');
       await p.evaluate(() => { location.hash = '#home'; }); await p.waitForTimeout(150);
     }
     await p.screenshot({ path: path.join(__dirname, `home-${w}.png`) });

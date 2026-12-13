@@ -544,7 +544,7 @@ async function loadHomeTop(force) {
   const r = await window.frost.modrinth.search({ type: 'mod', sort: 'downloads', mc: mc || null, loader: 'fabric', offset: 0, force: Boolean(force) });
   if (ht.key !== key) return;                       // the selected version changed meanwhile
   ht.loading = false;
-  if (r.ok) { ht.hits = r.hits.slice(0, 5); ht.fetchedAt = r.fetchedAt; ht.fromCache = r.fromCache; } else ht.error = r.error;
+  if (r.ok) { ht.hits = (r.hits || []).slice(0, 5); ht.fetchedAt = r.fetchedAt; ht.fromCache = r.fromCache; } else ht.error = r.error;
   render();
 }
 
@@ -572,8 +572,8 @@ function homeTopPanel() {
 }
 
 function homePage() {
-  if (typeof renzoHome === 'function') return renzoHome();
-  return legacyHomePage();
+  if (typeof homeLoadInstances === "function") homeLoadInstances();   // the Ctrl+K palette lists these
+  return legacyHomePage();   // the plain Home page; the themed Renzo Home (renzoHome in home.js) is switched off
 }
 
 function legacyHomePage() {

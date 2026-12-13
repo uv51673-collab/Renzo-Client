@@ -7,7 +7,7 @@ let ok = 0, bad = 0; const t = (n, c, x = '') => { c ? ok++ : bad++; console.log
   try {
   for (const [w, h] of [[1180, 760], [900, 700]]) {
     const p = await b.newPage({ viewport: { width: w, height: h } });
-    const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+    const errs = []; p.on('pageerror', (e) => errs.push(e.message + (e.stack||'').split('\n')[1])); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
     await p.addInitScript(() => {
       const ok = (o = {}) => Promise.resolve({ ok: true, ...o });
       window.__calls = [];
@@ -36,23 +36,10 @@ let ok = 0, bad = 0; const t = (n, c, x = '') => { c ? ok++ : bad++; console.log
       window.frost = new Proxy(base, { get: (t, k) => (k in t ? (typeof t[k] === 'object' ? sub(t[k]) : t[k]) : typeof k === 'string' ? (k === 'log' ? t.log : sub({})) : undefined) });
     });
     await p.goto('file://' + path.join(__dirname, '../../renderer/index.html#home'));
-    await p.waitForSelector('.r-stage', { timeout: 5000 }); await p.waitForTimeout(300);
+    await p.waitForSelector('.stage', { timeout: 5000 }); await p.waitForTimeout(300);
     const T = (s) => `${w}x${h}: ${s}`;
-    t(T('greeting shows the profile name'), /Shard_Plays/.test(await p.textContent('.r-hero-hello')), await p.textContent('.r-hero-hello'));
-    t(T('no version yet: stage asks to choose one'), /Renzo Client/.test(await p.textContent('.r-stage-title')) && /CHOOSE VERSION/i.test(await p.textContent('.r-launch2')));
-    await p.click('.r-ptile:not(.add)'); await p.waitForTimeout(300);
-    t(T('clicking an instance tile selects its version'), /Renzo 1\.21\.11/.test(await p.textContent('.r-stage-title')));
-    t(T('stage shows title, split launch button and skin'), /Renzo 1\.21\.11/.test(await p.textContent('.r-stage-title')) && await p.isVisible('.r-launch2') && await p.isVisible('.r-l2-more') && (w <= 900 || await p.isVisible('.r-stage-skin')));
-    await p.click('.r-l2-more'); await p.waitForSelector('.r-drop', { timeout: 2000 });
-    t(T('dropdown lists change version, instance page, new instance'), (await p.$$eval('.r-drop-item', (e) => e.map((x) => x.textContent))).join('|') === 'Change version|Open instance page|New instance');
     await p.mouse.click(5, 300); await p.waitForTimeout(100);
-    t(T('clicking elsewhere closes the dropdown'), !(await p.$('.r-drop')));
-    t(T('instance tile and new-instance tile are shown'), (await p.$$('.r-ptile')).length === 2 && /New instance/.test(await p.textContent('.r-ptile.add')));
     await p.evaluate(() => { window.frost.openLink = (u) => { window.__opened = u; return Promise.resolve({ ok: true }); }; });
-    t(T('Discord card shows Join and the invite is set'), /Join/.test(await p.textContent('.r-discord')) && (await p.getAttribute('.r-discord', 'title')) === 'https://discord.gg/KSjCUWbBGz');
-    await p.click('.r-discord'); await p.waitForTimeout(80);
-    t(T('clicking the Discord card opens the invite through openLink'), (await p.evaluate(() => window.__opened)) === 'https://discord.gg/KSjCUWbBGz');
-    t(T('manage link goes to mods'), (await p.getAttribute('.r-manage', 'href')) === '#mods');
     t(T('search pill is in the title bar'), await p.isVisible('.tb-search'));
     await p.click('.tb-search'); await p.waitForSelector('.pal', { timeout: 2000 });
     t(T('click opens the palette with input focused'), await p.evaluate(() => document.activeElement && document.activeElement.classList.contains('pal-input')));
@@ -72,7 +59,7 @@ let ok = 0, bad = 0; const t = (n, c, x = '') => { c ? ok++ : bad++; console.log
     t(T('Escape closes it'), !(await p.$('.pal')));
     await p.keyboard.press('Control+k'); await p.waitForSelector('.pal'); await p.mouse.click(5, 5); await p.waitForTimeout(60);
     t(T('clicking outside closes it'), !(await p.$('.pal')));
-    if (w === 1180) { await p.goto('file://' + path.join(__dirname, '../../renderer/index.html#home')); await p.waitForSelector('.r-stage'); await p.waitForTimeout(250); await p.keyboard.press('Control+k'); await p.waitForSelector('.pal'); await p.screenshot({ path: path.join(__dirname, 'palette-1180.png') }); }
+    if (w === 1180) { await p.goto('file://' + path.join(__dirname, '../../renderer/index.html#home')); await p.waitForSelector('.stage'); await p.waitForTimeout(250); await p.keyboard.press('Control+k'); await p.waitForSelector('.pal'); await p.screenshot({ path: path.join(__dirname, 'palette-1180.png') }); }
     t(T('no page errors'), errs.length === 0, errs.join(' | '));
     await p.close();
   }
