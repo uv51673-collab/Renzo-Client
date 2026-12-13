@@ -6,3 +6,9 @@ dist/
 .skin-backup/
 .updater-backup/
 *.bak-*
+
+# Mod build output, Gradle caches and the downloaded Gradle (never commit these)
+mod/build/
+mod/.gradle/
+mod/.tools/
+mod/run/
