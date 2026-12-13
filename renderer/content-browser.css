@@ -85,13 +85,27 @@
 .ip-exp-f { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
 @media (max-width: 700px) { .ip-exp-row { grid-template-columns: 1fr; } }
 
-/* Launcher background: snowy aurora night, darkened so text stays readable */
-body { background: linear-gradient(180deg, rgba(5, 10, 28, .50), rgba(5, 10, 28, .74)), url("../assets/renzo/aurora-bg.webp") center / cover no-repeat fixed, var(--ink); }
+/* Launcher background: snowy aurora night on a fixed layer (painted once, no repaint on scroll), light overlay, no blur */
+html { background: var(--ink); }
+body { background: transparent; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(180deg, rgba(7, 19, 41, .30), rgba(7, 19, 41, .55)), url("../assets/renzo/aurora-bg.webp") center / cover no-repeat; }
 .page { background: transparent; }
+
+.tb-ver { display: inline-flex; align-items: center; gap: 7px; margin-left: 10px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(9, 18, 46, .8); color: var(--muted); font: 600 13px/1 inherit; cursor: pointer; white-space: nowrap; }
+.tb-ver:hover { color: var(--text); border-color: var(--ice-deep); }
+.tb-ver svg { width: 15px; height: 15px; }
+@media (max-width: 900px) { .tb-ver span { display: none; } }
+.hero-prof { display: inline-flex; align-items: center; gap: 7px; margin-top: 12px; padding: 6px 12px; border-radius: 999px; background: rgba(7, 19, 41, .6); border: 1px solid var(--line-2); color: var(--text); font-size: 13px; font-weight: 600; text-decoration: none; }
+.hero-prof:hover { border-color: var(--ice); }
+.hero-prof svg { width: 15px; height: 15px; color: var(--ice); }
+.shortcuts { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 4px; }
+.short { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 12px; border: 1px solid var(--line); background: rgba(13, 27, 53, .78); color: var(--text); font-weight: 600; font-size: 14px; text-decoration: none; transition: border-color .15s, transform .15s; }
+.short:hover { border-color: var(--ice); transform: translateY(-1px); }
+.short svg { width: 17px; height: 17px; color: var(--ice); }
 
 /* Home stage laid out like a game-launcher hero: title and Launch on the left, the skin standing on the right, over the night scene */
 .stage { padding: 0; border-radius: 26px; border: 1px solid rgba(120, 160, 255, .28); box-shadow: 0 20px 60px rgba(2, 6, 22, .55);
-  background: linear-gradient(90deg, rgba(4, 9, 26, .86) 0%, rgba(4, 9, 26, .45) 55%, rgba(4, 9, 26, .12) 100%), url("../assets/renzo/aurora-bg.webp") 62% 40% / cover no-repeat, #0b1230; }
+  background: linear-gradient(90deg, rgba(4, 9, 26, .78) 0%, rgba(4, 9, 26, .32) 55%, rgba(4, 9, 26, .06) 100%), url("../assets/renzo/aurora-bg.webp") 62% 40% / cover no-repeat, #0b1230; }
 .stage .scene, .stage .mascot { display: none; }
 .stage-info { top: 34px; left: 36px; z-index: 2; }
 .hero-label { display: none; }

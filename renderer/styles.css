@@ -1,6 +1,6 @@
 :root {
-  --ink: #0a1024;
-  --bar: #0d1531;
+  --ink: #071329;
+  --bar: #0d1b35;
   --panel: #131c3c;
   --panel-2: #1a2550;
   --panel-3: #232f63;
@@ -9,9 +9,9 @@
   --text: #f4f7ff;
   --muted: #a6b3d9;
   --faint: #7886b5;
-  --ice: #5fd4ff;
-  --ice-2: #38b8f7;
-  --ice-deep: #2a7de1;
+  --ice: #39c5ff;
+  --ice-2: #39c5ff;
+  --ice-deep: #397bff;
   --violet: #8b7bff;
   --aurora: #4be3b0;
   --warn: #ffc25c;
