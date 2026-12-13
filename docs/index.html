@@ -3,147 +3,133 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Renzo Client - a fast Minecraft launcher</title>
-<meta name="description" content="Renzo Client is a Minecraft launcher with Fabric, an in-game mod menu, a HUD, 3D skins and animated capes. Free download for Windows and Linux.">
+<title>Renzo Client - A Better Minecraft Experience</title>
+<meta name="description" content="Renzo Client is a lightweight Minecraft launcher built for performance, simplicity and customization. Vanilla and Fabric, mod manager, customizable HUD, 3D skins. Free for Windows and Linux.">
+<meta name="theme-color" content="#f4f6fb">
+<meta property="og:type" content="website"><meta property="og:title" content="Renzo Client - A Better Minecraft Experience">
+<meta property="og:description" content="A lightweight Minecraft launcher built for performance, simplicity and customization.">
+<meta property="og:image" content="assets/shot-home.webp">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/logo.png">
-<style>
-:root{--bg:#f1f4fb;--bg2:#e8eefb;--panel:#ffffff;--panel2:#eef2fb;--line:#dbe2f3;--text:#0d1630;--muted:#55638a;--blue:#2f6be0;--ice:#2f6be0;--green:#0f9d6e;--code:#eef2fb;--glass:rgba(255,255,255,.82);--r:26px;--sh:0 10px 40px rgba(30,60,140,.10)}
-:root[data-theme=dark]{--bg:#060b1c;--bg2:#0a1330;--panel:#0d1838;--panel2:#12214a;--line:#1b2b5c;--text:#eaf0ff;--muted:#93a3cf;--blue:#3b7bf5;--ice:#6aa2ff;--green:#34d399;--code:#0a1330;--glass:rgba(10,19,48,.82);--sh:0 10px 40px rgba(0,0,0,.4)}
-*{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif;-webkit-font-smoothing:antialiased}
-a{color:var(--ice);text-decoration:none}a:hover{text-decoration:underline}
-.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
-header.top{position:sticky;top:12px;z-index:10;margin:12px 14px 0}
-.top .wrap{display:flex;align-items:center;gap:12px;height:64px;max-width:1080px;background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:999px;padding:0 12px 0 20px;box-shadow:var(--sh)}
-.rb{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--text);display:grid;place-items:center;cursor:pointer;font-size:19px;flex:none}
-.rb:hover{background:var(--line)}
-.menu{display:none;position:absolute;top:76px;right:0;left:0;max-width:1080px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:10px;box-shadow:var(--sh)}
-.menu.open{display:grid}.menu a{padding:14px 16px;border-radius:14px;color:var(--text);font-weight:600}.menu a:hover{background:var(--panel2);text-decoration:none}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--text);font-size:18px}.brand img{width:30px;height:30px;border-radius:8px}
-.top nav{margin-left:auto;display:flex;gap:10px;align-items:center}.top nav a{color:var(--muted);font-size:14px}.top nav a:hover{color:var(--text);text-decoration:none}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border-radius:12px;padding:14px 26px;font-weight:700;font-size:17px;border:1px solid transparent;cursor:pointer;transition:transform .12s,box-shadow .12s,background .12s;text-decoration:none!important}
-.btn.primary{background:linear-gradient(180deg,#4b8bff,#2f6be0);color:#fff;box-shadow:0 8px 28px rgba(59,123,245,.35)}
-.btn.primary:hover{transform:translateY(-1px);box-shadow:0 12px 34px rgba(59,123,245,.5)}
-.btn.ghost{background:var(--panel);border-color:var(--line);color:var(--text)}.btn.ghost:hover{background:var(--panel2)}
-.btn.small{padding:9px 16px;font-size:14px;border-radius:10px}
-.hero{position:relative;overflow:hidden;padding:84px 0 40px;text-align:center;background:radial-gradient(900px 420px at 50% -10%,rgba(59,123,245,.28),transparent 70%)}
-.hero:before{content:"";position:absolute;inset:0;background:url(assets/hero.webp) center/cover;opacity:.12;mask-image:linear-gradient(#000,transparent);-webkit-mask-image:linear-gradient(#000,transparent)}
-.hero .wrap{position:relative}
-.logo{width:92px;height:92px;border-radius:24px;box-shadow:0 12px 40px rgba(59,123,245,.4)}
-h1{font-size:clamp(34px,6vw,60px);line-height:1.08;margin:22px 0 14px;letter-spacing:-.02em}
-h1 span{background:linear-gradient(90deg,#8bb6ff,#3b7bf5);-webkit-background-clip:text;background-clip:text;color:transparent}
-.lead{max-width:640px;margin:0 auto 30px;color:var(--muted);font-size:18px}
-.cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
-.meta{margin-top:16px;color:var(--muted);font-size:13px;min-height:20px}.meta b{color:var(--text)}
-.shot{margin:44px auto 0;max-width:960px;border-radius:18px;border:1px solid var(--line);box-shadow:0 30px 90px rgba(0,0,0,.55),0 0 0 6px rgba(255,255,255,.02);overflow:hidden;background:var(--panel)}
-.shot img{display:block;width:100%;height:auto}
-section{padding:68px 0}
-h2{font-size:clamp(26px,4vw,36px);margin:0 0 10px;letter-spacing:-.01em;text-align:center}
-.sub{text-align:center;color:var(--muted);max-width:620px;margin:0 auto 38px}
-.grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:34px 30px 30px;box-shadow:var(--sh);overflow:hidden}
-.card.wide{grid-column:1/-1}
-.card figure{margin:26px -6px -6px;border-radius:18px;border:1px solid var(--line);overflow:hidden}.card figure img{display:block;width:100%;height:auto}
-.card .ic{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;background:rgba(59,123,245,.16);border:1px solid rgba(59,123,245,.35);margin-bottom:14px;font-size:26px}
-.card h3{margin:0 0 10px;font-size:clamp(24px,3.4vw,32px);letter-spacing:-.01em;line-height:1.15}.card p{margin:0;color:var(--muted);font-size:17px;line-height:1.7}
-.dl{background:linear-gradient(180deg,var(--bg2),var(--bg))}
-.dls{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));max-width:900px;margin:0 auto}
-.dcard{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:26px;display:flex;flex-direction:column;gap:12px}
-.dcard.rec{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue),0 18px 50px rgba(59,123,245,.18)}
-.dcard h3{margin:0;font-size:20px;display:flex;align-items:center;gap:10px}
-.tag{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:rgba(52,211,153,.14);color:var(--green);border:1px solid rgba(52,211,153,.4);border-radius:999px;padding:2px 9px}
-.dcard p{margin:0;color:var(--muted);font-size:14.5px}
-.row{display:flex;gap:10px;flex-wrap:wrap}
-.hash{font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;color:var(--muted);word-break:break-all}
-.steps{counter-reset:s;display:grid;gap:14px;max-width:760px;margin:0 auto;padding:0;list-style:none}
-.steps li{counter-increment:s;display:flex;gap:16px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px}
-.steps li:before{content:counter(s);flex:none;width:32px;height:32px;border-radius:50%;background:var(--blue);display:grid;place-items:center;font-weight:700}
-.steps b{display:block;margin-bottom:2px}.steps span{color:var(--muted);font-size:14.5px}
-code,kbd{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:1px 7px;font:13px ui-monospace,Menlo,Consolas,monospace;color:var(--text)}
-.note{max-width:760px;margin:22px auto 0;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.35);border-radius:var(--r);padding:16px 20px;color:#f3d9a6;font-size:14.5px}
-.note b{color:#ffe6b0}
-.faq{max-width:760px;margin:0 auto;display:grid;gap:10px}
-details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 18px}
-summary{cursor:pointer;padding:14px 0;font-weight:600}details p{margin:0 0 14px;color:var(--muted);font-size:14.5px}
-footer{border-top:1px solid var(--line);padding:34px 0;color:var(--muted);font-size:13.5px}
-footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
-@media(max-width:640px){.top nav a.hide{display:none}.hero{padding-top:56px}.btn{width:100%}.cta{width:100%}}
-</style>
+<link rel="stylesheet" href="site.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Renzo Client","applicationCategory":"GameApplication","operatingSystem":"Windows, Linux","description":"A lightweight Minecraft launcher built for performance, simplicity and customization.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 </head>
 <body>
-<header class="top"><div class="wrap">
-  <a class="brand" href="#"><img src="assets/logo.png" alt="">Renzo Client</a>
-  <nav><a class="btn primary small hide" href="#download">Download</a>
-  <button class="rb" id="themeBtn" aria-label="Toggle dark mode" type="button">☾</button>
-  <button class="rb" id="menuBtn" aria-label="Menu" aria-expanded="false" type="button">☰</button></nav>
-  <div class="menu" id="menu"><a href="#features">Features</a><a href="#download">Download</a><a href="#install">How to install</a><a href="#faq">FAQ</a></div>
-</div></header>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="bar">
+    <a class="brand" href="#top" aria-label="Renzo Client home"><img src="assets/logo.png" alt="" width="32" height="32">Renzo Client</a>
+    <nav class="links" aria-label="Main"><a href="#features">Features</a><a href="#preview">Preview</a><a href="#why">Why Renzo</a><a href="#faq">FAQ</a></nav>
+    <span class="sp"></span>
+    <a class="btn primary small" id="navBtn" href="#download">Download</a>
+    <button class="rb" id="themeBtn" type="button" aria-label="Toggle dark mode">☾</button>
+    <button class="rb" id="menuBtn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu">☰</button>
+  </div>
+  <div class="menu" id="menu"><a href="#features">Features</a><a href="#preview">Product preview</a><a href="#why">Why Renzo Client</a><a href="#download">Download</a><a href="#install">How to install</a><a href="#faq">FAQ</a></div>
+</header>
 
-<main>
-<div class="hero"><div class="wrap">
-  <img class="logo" src="assets/logo.png" alt="Renzo Client logo">
-  <h1>The Minecraft launcher<br><span>built for speed.</span></h1>
-  <p class="lead">Install in one click. Play vanilla or Fabric, with an in-game mod menu, a clean HUD, 3D skins and animated capes. Java is set up for you.</p>
+<main id="main">
+<div class="hero" id="top"><div class="wrap">
+  <span class="pill"><i></i> Free · Windows and Linux</span>
+  <h1>A Better <span>Minecraft</span> Experience</h1>
+  <p class="lead">A lightweight Minecraft launcher built for performance, simplicity and customization.</p>
   <div class="cta">
-    <a id="mainBtn" class="btn primary" href="#download">Download</a>
-    <a class="btn ghost" href="#install">How to install</a>
+    <a id="mainBtn" class="btn primary" href="#download">Download Now</a>
+    <a class="btn ghost" href="#features">Learn More</a>
   </div>
   <div class="meta" id="meta">Free. No account needed.</div>
-  <div class="shot"><img src="assets/screenshot.webp" alt="Renzo Client home screen" width="1600" height="900"></div>
+  <div class="frame float"><img src="assets/shot-home.webp" alt="Renzo Client home screen with the launch button and the selected profile" width="1400" height="740" fetchpriority="high"></div>
 </div></div>
 
 <section id="features"><div class="wrap">
-  <h2>Everything in one place</h2>
-  <p class="sub">A launcher that stays out of your way, with the tools you actually use.</p>
+  <span class="eyebrow">Features</span>
+  <h2>Everything you need, nothing you don't</h2>
+  <p class="sub">The tools you use every day, in one fast and tidy launcher.</p>
   <div class="grid">
-    <div class="card wide"><div class="ic">⚡</div><h3>Fast by default</h3><p>Tuned Java settings, higher game priority and the right Java version, downloaded and updated for you.</p><figure><img src="assets/screenshot.webp" alt="Renzo Client launcher" loading="lazy"></figure></div>
-    <div class="card"><div class="ic">🧩</div><h3>Fabric and Modrinth</h3><p>Pick Vanilla or Fabric per version. Browse and install mods, resource packs and shaders with checked downloads.</p></div>
-    <div class="card"><div class="ic">🎮</div><h3>In-game mod menu</h3><p>Press <kbd>Right Shift</kbd> in game to toggle modules, pick presets and change the accent colour.</p></div>
-    <div class="card"><div class="ic">📊</div><h3>Clean HUD</h3><p>FPS graph with average and minimum, a compass strip and more, all movable with the HUD editor.</p></div>
-    <div class="card"><div class="ic">🧍</div><h3>3D skins and capes</h3><p>Preview skins in 3D and import animated capes. They show up in game too.</p></div>
-    <div class="card"><div class="ic">🛡️</div><h3>Safe and private</h3><p>Every download is checksum-verified. Crash analyzer, instance backups and automatic updates included.</p></div>
+    <article class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><path d="M5 15c-1.5 1.2-2 4-2 4s2.8-.5 4-2M9 15l-3-3c1-3 4-7 9-8l5-1-1 5c-1 5-5 8-8 9zM14 9.5h.01"/></svg></div><h3>Powerful Minecraft Launcher</h3><p>Vanilla and Fabric profiles for every release, automatic Java detection and setup, and simple version management. Offline profiles are supported.</p></article>
+    <article class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 10h4M7 14h8"/></svg></div><h3>Fully Customizable HUD</h3><p>Move, resize and snap in-game HUD elements. Each one has its own colours, scale and background. Press <kbd>Right Shift</kbd> in game.</p></article>
+    <article class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></div><h3>Performance &amp; Optimization</h3><p>Tuned Java flags, higher game priority and performance profiles with backup and undo. Optional performance mods are one click away.</p></article>
+    <article class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg></div><h3>Mod Manager</h3><p>Browse and install mods, resource packs and shaders from Modrinth and CurseForge, check for updates and export modpacks.</p></article>
+    <article class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></div><h3>Skin &amp; Profile Manager</h3><p>Keep several player profiles, preview skins in 3D and import animated capes that also show up in game.</p></article>
+    <article class="card rv"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg></div><h3>Modern Interface</h3><p>A clean dashboard with quick search (<kbd>Ctrl</kbd> + <kbd>K</kbd>), instance pages and smooth navigation, in a dark theme that stays easy on the eyes.</p></article>
+  </div>
+
+  <div class="row rv">
+    <div class="txt"><h3>Every instance, one clear page</h3><p>See what is installed, what was played last and how long, then manage content, worlds, screenshots and files without leaving the launcher.</p>
+      <ul class="ticks"><li>Toggle, update or remove mods in a click</li><li>Backups and a crash analyzer built in</li><li>Export an instance as a Modrinth or CurseForge modpack</li></ul></div>
+    <div class="frame"><img src="assets/shot-instance.webp" alt="Instance page with mods list, news and instance details" width="1180" height="706" loading="lazy"></div>
+  </div>
+  <div class="row flip rv">
+    <div class="txt"><h3>A HUD that looks the way you want</h3><p>Show only what you need and place it anywhere. Every element can be styled on its own.</p>
+      <ul class="ticks"><li>FPS graph with average and minimum</li><li>Compass strip and more modules</li><li>Presets and a custom accent colour</li></ul></div>
+    <div class="hud" role="img" aria-label="List of customizable HUD options"><div>Position<small>drag anywhere</small></div><div>Size<small>per element</small></div><div>Colours<small>accent and background</small></div><div>Presets<small>Right Shift menu</small></div></div>
   </div>
 </div></section>
 
-<section id="download" class="dl"><div class="wrap">
+<section id="preview"><div class="wrap">
+  <span class="eyebrow">Product preview</span>
+  <h2>Take a look inside</h2>
+  <p class="sub">Screens from the launcher, shown with sample data.</p>
+  <div class="tabs" role="tablist" aria-label="Launcher screens">
+    <button class="tab" role="tab" id="t1" aria-selected="true" aria-controls="p1">Play</button>
+    <button class="tab" role="tab" id="t2" aria-selected="false" aria-controls="p2">Instances</button>
+  </div>
+  <div class="frame rv"><div class="pane" id="p1" role="tabpanel" aria-labelledby="t1"><img src="assets/shot-home.webp" alt="Play screen" width="1400" height="740" loading="lazy"></div>
+  <div class="pane" id="p2" role="tabpanel" aria-labelledby="t2" hidden><img src="assets/shot-instance.webp" alt="Instances screen" width="1180" height="706" loading="lazy"></div></div>
+</div></section>
+
+<section id="why"><div class="wrap">
+  <span class="eyebrow">Why Renzo Client</span>
+  <h2>Why choose Renzo Client?</h2>
+  <p class="sub">Built to be quick, clear and yours to customize.</p>
+  <div class="grid why">
+    <div class="card rv"><h3>Lightweight</h3><p>A focused launcher without bundled extras you did not ask for.</p></div>
+    <div class="card rv"><h3>Safe downloads</h3><p>Downloads are checked against their checksums, and updates arrive automatically.</p></div>
+    <div class="card rv"><h3>Made to customize</h3><p>HUD, accent colours, skins and instances are all yours to change.</p></div>
+    <div class="card rv"><h3>Free and independent</h3><p>No account needed to start, and no ads. Not affiliated with Mojang or Microsoft.</p></div>
+  </div>
+</div></section>
+
+<section id="download"><div class="wrap">
+  <span class="eyebrow">Download</span>
   <h2>Download Renzo Client</h2>
   <p class="sub" id="ver">Latest version</p>
   <div class="dls">
-    <div class="dcard" id="winCard">
+    <div class="dcard rv" id="winCard">
       <h3>Windows <span class="tag" id="winTag" hidden>Recommended</span></h3>
       <p>Windows 10 or 11, 64-bit. One file: run it once and it installs and opens by itself. No admin rights needed.</p>
-      <div class="row"><a class="btn primary" id="winBtn" href="https://github.com/uv51673-collab/renzo-client/releases/latest/download/RenzoClient-Setup.exe">Download for Windows</a></div>
+      <div class="btns"><a class="btn primary" id="winBtn" href="https://github.com/uv51673-collab/renzo-client/releases/latest/download/RenzoClient-Setup.exe">Download for Windows</a></div>
       <div class="hash" id="winHash"></div>
     </div>
-    <div class="dcard" id="linCard">
+    <div class="dcard rv" id="linCard">
       <h3>Ubuntu / Linux <span class="tag" id="linTag" hidden>Recommended</span></h3>
       <p>64-bit Linux. The AppImage runs anywhere and updates itself. The .deb is for Ubuntu and Debian.</p>
-      <div class="row">
-        <a class="btn primary" id="appBtn" href="https://github.com/uv51673-collab/renzo-client/releases/latest/download/RenzoClient.AppImage">AppImage</a>
-        <a class="btn ghost" id="debBtn" href="https://github.com/uv51673-collab/renzo-client/releases/latest/download/RenzoClient.deb">.deb</a>
-      </div>
+      <div class="btns"><a class="btn primary" id="appBtn" href="https://github.com/uv51673-collab/renzo-client/releases/latest/download/RenzoClient.AppImage">AppImage</a><a class="btn ghost" id="debBtn" href="https://github.com/uv51673-collab/renzo-client/releases/latest/download/RenzoClient.deb">.deb</a></div>
       <div class="hash" id="linHash"></div>
     </div>
   </div>
 </div></section>
 
 <section id="install"><div class="wrap">
+  <span class="eyebrow">Install</span>
   <h2>How to install</h2>
   <p class="sub">Three steps on Windows. It takes less than a minute.</p>
   <ol class="steps">
     <li><div><b>Download the installer</b><span>Click <i>Download for Windows</i>. Your browser saves <code>RenzoClient-Setup.exe</code>.</span></div></li>
-    <li><div><b>Run it once</b><span>Open the file. Renzo Client installs for you and starts right away. A desktop shortcut is created.</span></div></li>
+    <li><div><b>Run it once</b><span>Open the file. Renzo Client installs and starts right away, and a desktop shortcut is created.</span></div></li>
     <li><div><b>Press Play</b><span>Pick a Minecraft version and press Play. Java and the game files are downloaded automatically the first time.</span></div></li>
   </ol>
-  <div class="note"><b>Windows shows a blue "Windows protected your PC" screen?</b> That is SmartScreen. It appears for every new app that is not yet code-signed, and it does not mean something is wrong. Click <b>More info</b>, then <b>Run anyway</b>. You can compare the SHA-256 shown above with your downloaded file to be sure it is genuine.</div>
-  <div class="note" style="margin-top:12px;background:rgba(59,123,245,.08);border-color:rgba(59,123,245,.35);color:var(--text)"><b>Ubuntu:</b> for the AppImage run <code>chmod +x RenzoClient.AppImage</code> then <code>./RenzoClient.AppImage</code>. For the .deb run <code>sudo apt install ./RenzoClient.deb</code>.</div>
+  <div class="note"><b>Windows shows a blue "Windows protected your PC" screen?</b> That is SmartScreen. It appears for every new app that is not yet code-signed. Click <b>More info</b>, then <b>Run anyway</b>. You can compare the SHA-256 shown above with your downloaded file to be sure it is the original.</div>
+  <div class="note info"><b>Ubuntu:</b> for the AppImage run <code>chmod +x RenzoClient.AppImage</code> then <code>./RenzoClient.AppImage</code>. For the .deb run <code>sudo apt install ./RenzoClient.deb</code>.</div>
 </div></section>
 
 <section id="faq"><div class="wrap">
+  <span class="eyebrow">FAQ</span>
   <h2>Questions</h2><p class="sub">Short answers.</p>
   <div class="faq">
     <details><summary>Is it free?</summary><p>Yes, Renzo Client is free.</p></details>
     <details><summary>Do I need a Minecraft account?</summary><p>You can create a local profile and play offline. Servers that check accounts will not let offline profiles join, and Microsoft sign-in is not available yet.</p></details>
+    <details><summary>Does it support Forge or NeoForge?</summary><p>Not yet. Renzo Client creates Vanilla and Fabric profiles. You can still browse Forge and NeoForge content in the mod browser filters.</p></details>
     <details><summary>Does it update itself?</summary><p>Yes. Windows and the Linux AppImage update on their own. The Ubuntu .deb checks for a newer version and installs it after you enter your password.</p></details>
     <details><summary>Which Minecraft versions work?</summary><p>All release versions can be installed and launched, including the newest. The in-game Renzo mod (Right Shift menu and HUD) is currently built for Minecraft 1.21.9 to 1.21.11.</p></details>
     <details><summary>Is it affiliated with Mojang or Microsoft?</summary><p>No. Minecraft is a trademark of Mojang Studios. Renzo Client is an independent project.</p></details>
@@ -152,43 +138,10 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
 </main>
 
 <footer><div class="wrap">
-  <div>Renzo Client · made by Anmol Patel</div>
-  <div><a href="https://discord.gg/KSjCUWbBGz" rel="noopener">Discord</a> &nbsp;·&nbsp; <a href="https://github.com/uv51673-collab/renzo-client" rel="noopener">GitHub</a> &nbsp;·&nbsp; <a href="https://github.com/uv51673-collab/renzo-client/releases" rel="noopener">All releases</a></div>
-  <div style="flex-basis:100%">Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</div>
+  <a class="brand" href="#top"><img src="assets/logo.png" alt="" width="32" height="32">Renzo Client</a>
+  <nav aria-label="Footer"><a href="https://discord.gg/KSjCUWbBGz" rel="noopener">Discord</a><a href="https://github.com/uv51673-collab/renzo-client" rel="noopener">GitHub</a><a href="https://github.com/uv51673-collab/renzo-client/releases" rel="noopener">All releases</a></nav>
+  <div class="fine">Made by Anmol Patel. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</div>
 </div></footer>
-
-<script>
-(function(){
-  var REPO='uv51673-collab/renzo-client', $=function(i){return document.getElementById(i)};
-  var ua=navigator.userAgent||'', win=/Windows/i.test(ua), lin=/Linux|X11/i.test(ua)&&!/Android/i.test(ua);
-  var main=$('mainBtn');
-  if(win){main.textContent='Download for Windows';main.href='https://github.com/'+REPO+'/releases/latest/download/RenzoClient-Setup.exe';$('winTag').hidden=false;$('winCard').classList.add('rec')}
-  else if(lin){main.textContent='Download for Linux';main.href='https://github.com/'+REPO+'/releases/latest/download/RenzoClient.AppImage';$('linTag').hidden=false;$('linCard').classList.add('rec')}
-  else{main.textContent='Download';main.href='#download';$('meta').textContent='Renzo Client is for Windows and Linux computers.'}
-  function short(d){return d&&/^sha256:[0-9a-f]{64}$/.test(d)?'SHA-256: '+d.slice(7):''}
-  try{
-    fetch('https://api.github.com/repos/'+REPO+'/releases/latest',{headers:{Accept:'application/vnd.github+json'}}).then(function(r){return r.ok?r.json():null}).then(function(rel){
-      if(!rel||!rel.tag_name)return;
-      var v=String(rel.tag_name).replace(/^v/,'');
-      $('ver').textContent='Version '+v+' · '+new Date(rel.published_at).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});
-      if(win||lin)$('meta').textContent='Version '+v+' · Free · No account needed';
-      (rel.assets||[]).forEach(function(a){
-        if(a.name==='RenzoClient-Setup.exe')$('winHash').textContent=short(a.digest);
-        if(a.name==='RenzoClient.AppImage')$('linHash').textContent=short(a.digest)+'';
-      });
-    }).catch(function(){});
-  }catch(e){}
-})();
-</script>
-<script>
-(function(){var r=document.documentElement,k='renzo-theme',t=null;try{t=localStorage.getItem(k)}catch(e){}
-if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
-function set(v){r.setAttribute('data-theme',v);var b=document.getElementById('themeBtn');if(b)b.textContent=v==='dark'?'☀':'☾';try{localStorage.setItem(k,v)}catch(e){}}
-set(t);document.getElementById('themeBtn').onclick=function(){set(r.getAttribute('data-theme')==='dark'?'light':'dark')};
-var m=document.getElementById('menu'),mb=document.getElementById('menuBtn');
-mb.onclick=function(){var o=m.classList.toggle('open');mb.setAttribute('aria-expanded',o)};
-m.addEventListener('click',function(){m.classList.remove('open');mb.setAttribute('aria-expanded',false)});
-})();
-</script>
+<script src="site.js"></script>
 </body>
 </html>
