@@ -5,6 +5,7 @@
 
 // Release notes shown in "What's new". Update this list when you publish a new version.
 const RENZO_NOTES = [
+  { version: '0.1.7', title: 'Renzo Client v0.1.7', text: 'Content browser for mods, resource packs, shaders and data packs (Modrinth and CurseForge), Update all mods, export an instance as a Modrinth or CurseForge modpack, a new Home with the snowy aurora background and a cape button, and a Renzo main menu in game (needs the mod 0.8.0).' },
   { version: '0.1.6', title: 'Renzo Client v0.1.6', text: 'One-click Windows installer: run it once and Renzo Client installs for you (no admin rights, no wizard), opens right away and adds a desktop shortcut.' },
   { version: '0.1.5', title: 'Renzo Client v0.1.5', text: 'More FPS without mods: Fast mode now also gives the game a higher CPU priority, uses compact objects on Java 25 and turns on threaded OpenGL on Linux. Also includes the Ubuntu .deb self-update, newest Fabric loader and automatic Java updates.' },
   { version: '0.1.4', title: 'Renzo Client v0.1.4', text: 'Ubuntu .deb installs can now update themselves: the launcher finds a newer release, downloads it, checks it and installs it with your system password prompt. Click the version number in the sidebar to check any time.' },
