@@ -467,3 +467,7 @@ code { background: var(--panel-3); border: 1px solid var(--line-2); border-radiu
 ::-webkit-scrollbar-thumb { background: #2a3868; border: 2px solid var(--ink); }
 ::-webkit-scrollbar-thumb:hover { background: #3a4c88; }
 @media (max-width: 1100px) { .home { grid-template-columns: 1fr; } .page { padding: 24px 24px 40px; } .rail { width: 88px; } }
+
+.perf-boost { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; border-color: var(--ice-deep); }
+.perf-boost .btn { white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; font-weight: 700; }
+@media (max-width: 760px) { .perf-boost { flex-direction: column; align-items: stretch; } }

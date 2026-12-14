@@ -627,7 +627,7 @@ function legacyHomePage() {
     gamePanel(),
     h('div', { class: 'tiles' }, ...tiles),
     h('div', { class: 'shortcuts', role: 'group', 'aria-label': 'Shortcuts' },
-      ...[['instances', 'Instances', '#instances'], ['mods', 'Mods', '#mods'], ['user', 'Skins', '#skins'], ['versions', 'Versions', '#versions'], ['gear', 'Settings', '#settings']].map(([ic, t, href]) => h('a', { class: 'short', href }, icon(ic), t))),
+      ...[['instances', 'Instances', '#instances'], ['mods', 'Mods', '#mods'], ['user', 'Skins', '#skins'], ['versions', 'Versions', '#versions'], ['speed', 'FPS Boost', '#performance'], ['gear', 'Settings', '#settings']].map(([ic, t, href]) => h('a', { class: 'short', href }, icon(ic), t))),
     h('div', { class: 'two' },
       h('div', { class: 'panel' }, h('h2', {}, 'Getting started'),
         h('ul', { class: 'steps' },

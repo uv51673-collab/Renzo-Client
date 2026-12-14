@@ -5,6 +5,7 @@
 
 // Release notes shown in "What's new". Update this list when you publish a new version.
 const RENZO_NOTES = [
+  { version: '0.1.11', title: 'Renzo Client v0.1.11', text: 'New FPS Boost button (Home shortcut and Performance page): lowers costly game settings with an undo backup and picks Sodium, Lithium, FerriteCore, Entity Culling, ImmediatelyFast and ModernFix for you to review and install. Chat is not touched.' },
   { version: '0.1.10', title: 'Renzo Client v0.1.10', text: 'Cleaner in-game main menu: a dark purple header card with the logo and tagline, flat buttons that light up purple only on hover or keyboard focus, clear focus ring, matching icons and tidier footer spacing.' },
   { version: '0.1.9', title: 'Renzo Client v0.1.9', text: 'Fixes the in-game main menu: Multiplayer no longer opens Realms or Mods by mistake, the Mod Menu "Mods" button is back, and the menu uses fewer draw calls so clicks respond faster.' },
   { version: '0.1.8', title: 'Renzo Client v0.1.8', text: 'Content browser for mods, resource packs, shaders and data packs (Modrinth and CurseForge), Update all mods, export an instance as a Modrinth or CurseForge modpack, a new Home with the snowy aurora background and a cape button, and a Renzo main menu in game (needs the mod 0.8.0).' },

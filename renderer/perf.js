@@ -53,6 +53,35 @@ async function perfReview() {
   mrPlanDialog('mod', r.plan, tg);
 }
 
+// One click: cheapest safe settings (Performance Focus, backed up, undoable) + every available speed-up mod ready to review.
+async function perfBoost() {
+  const mc = store.selectedVersion;
+  if (!mc) { toast('Choose a Minecraft version on the Versions page first.'); return; }
+  if (gameBusy()) { toast('Close Minecraft first, then press FPS Boost.'); return; }
+  const tg = mrTarget('mod');
+  perfUi.busy = true; perfUi.profile = 'performance'; render();
+  const r = await window.frost.performance.apply({ mc, loader: loaderFor(mc), profile: 'performance' });
+  perfUi.busy = false;
+  toast(r.ok ? (r.result.changed ? `Game settings lowered (${r.result.changed}). You can undo below.` : 'Game settings were already cheap.') : r.error);
+  perfUi.previewKey = '';
+  if (!tg.ok) { render(); toast(tg.text); return; }
+  const m = await window.frost.performance.mods({ mc });
+  if (!m.ok) { render(); toast(m.error); return; }
+  perfUi.mods = m.mods; perfUi.modsKey = mc;
+  perfUi.selected = new Set(m.mods.filter((x) => x.available && !x.installed && x.id !== 'LQ3K71Q1').map((x) => x.id));
+  render();
+  if (!perfUi.selected.size) { toast('All speed-up mods are already installed.'); return; }
+  perfReview();
+}
+
+function perfBoostCard(ready) {
+  return h('div', { class: 'panel perf-boost' },
+    h('div', {}, h('h2', {}, 'FPS Boost'),
+      h('p', { class: 'muted' }, 'One click: lowers costly game settings (your old file is saved, undo any time) and picks the speed-up mods Sodium, Lithium, FerriteCore, Entity Culling, ImmediatelyFast and ModernFix for you to review. Chat and other settings are not touched.'),
+      h('small', { class: 'muted' }, 'The gain depends on your PC and world: the graphics mod alone often doubles FPS on weak PCs, but no number is guaranteed.')),
+    h('button', { class: 'btn primary', disabled: !ready || gameBusy() || perfUi.busy, onclick: perfBoost }, icon('speed'), 'FPS Boost'));
+}
+
 function perfSettingsPanel(ready) {
   const p = perfUi.preview;
   const cards = h('div', { class: 'perf-profiles' }, ...PERF_PROFILES.map(([id, name, about]) => h('button', { class: 'perf-profile', 'aria-pressed': String(perfUi.profile === id), onclick: () => { perfUi.profile = id; perfUi.previewKey = ''; render(); } }, h('b', {}, name), h('small', { class: 'muted' }, about))));
@@ -120,6 +149,7 @@ function performancePage() {
   if (perfUi.modsKey !== mc && !perfUi.modsLoading) setTimeout(perfLoadMods, 0);
   return h('div', {}, ...head,
     h('div', { class: 'mr-target' }, `For: Minecraft ${mc} · ${loaderLabel(mc)}`),
+    perfBoostCard(ready),
     h('div', { class: 'settings-grid' }, perfSettingsPanel(ready), perfModsPanel()),
     h('div', { class: 'panel' }, h('h2', {}, '3. Things only you can do'),
       h('ul', { class: 'plan-list' },
