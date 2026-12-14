@@ -1,0 +1,20 @@
+const fs = require('fs'); const os = require('os'); const path = require('path');
+const sb = require('../sysboost');
+let ok = 0, bad = 0; const t = (n, c) => { c ? ok++ : bad++; console.log(c ? 'PASS' : 'FAIL', n); };
+(async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sb-')); const file = path.join(dir, 's.json'); const calls = [];
+  const java = path.join(dir, 'java.exe'); fs.writeFileSync(java, ''); fs.writeFileSync(path.join(dir, 'javaw.exe'), '');
+  const exec = async (f, a) => { calls.push([f, ...a]); return f === 'powercfg' && a[0] === '/getactivescheme' ? { ok: true, out: 'Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)' } : { ok: true, out: '' }; };
+  const w = sb.create({ file, exec, platform: 'win32' });
+  const r = await w.start(java);
+  t('Windows: switches to High performance and sets the GPU preference', r.applied.join() === 'power,gpu' && calls.some((c) => c[1] === '/setactive' && c[2] === sb.HIGH) && calls.some((c) => c[0] === 'reg' && c[1] === 'add' && c[4] === path.join(dir, 'javaw.exe') && c[8] === 'GpuPreference=2;'));
+  t('old power plan is remembered on disk', JSON.parse(fs.readFileSync(file, 'utf8')).prevScheme === '381b4222-f694-41f0-9685-ff5bb260df2e');
+  calls.length = 0; t('restore puts the old plan back and forgets it', (await w.restorePower()) && calls[0][2] === '381b4222-f694-41f0-9685-ff5bb260df2e' && !w.pending());
+  calls.length = 0; await w.removeGpu(); t('undo removes only the GPU value it added', calls.length === 1 && calls[0][1] === 'delete' && calls[0][4] === path.join(dir, 'javaw.exe'));
+  fs.writeFileSync(file, JSON.stringify({ prevScheme: 'not a guid; calc' })); calls.length = 0;
+  t('a damaged saved plan id is never passed to powercfg', !(await w.restorePower()) && calls.length === 0);
+  const l = sb.create({ file: path.join(dir, 'l.json'), exec, platform: 'linux' }); calls.length = 0;
+  t('Linux/other: does nothing', (await l.start(java)).applied.length === 0 && !(await l.restorePower()) && calls.length === 0 && !l.supported());
+  t('driver pages are the official vendor sites', Object.values(sb.DRIVER_PAGES).every((u) => /^https:\/\/www\.(nvidia|amd|intel)\.com\//.test(u)));
+  console.log(`${ok} passed, ${bad} failed`); process.exit(bad ? 1 : 0);
+})();

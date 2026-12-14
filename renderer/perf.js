@@ -2,7 +2,7 @@
 // for the selected version. No FPS numbers are promised: results depend on the PC, the world and the other mods.
 'use strict';
 
-const perfUi = { profile: 'lowend', preview: null, previewKey: '', previewLoading: false, mods: null, modsKey: '', modsLoading: false, modsError: null, profiles: null, selected: new Set(), busy: false };
+const perfUi = { profile: 'lowend', preview: null, previewKey: '', previewLoading: false, sys: null, mods: null, modsKey: '', modsLoading: false, modsError: null, profiles: null, selected: new Set(), busy: false };
 const PERF_PROFILES = [['lowend', 'Low-End PC', 'Bigger savings for an old PC. Looks simpler.'], ['balanced', 'Balanced', 'A small saving, the game still looks normal.'], ['performance', 'Performance Focus', 'Lowest costs, VSync off. Looks plain, may tear.']];
 
 const perfKey = () => { const mc = store.selectedVersion; return mc ? `${mc}|${loaderFor(mc)}` : ''; };
@@ -54,12 +54,17 @@ async function perfReview() {
 }
 
 // One click: cheapest safe settings (Performance Focus, backed up, undoable) + every available speed-up mod ready to review.
+async function perfLoadSys() { perfUi.sys = { supported: false, enabled: false }; const r = await window.frost.sys.info(); perfUi.sys = r.ok ? r : { supported: false, enabled: false }; render(); }
+async function perfSysToggle(on) { const r = await window.frost.settings.set({ sysBoost: on }); if (r.ok) { perfUi.sys.enabled = on; toast(on ? 'Turned on: the High performance power plan and the strong GPU are used while Minecraft runs.' : 'Turned off.'); } else toast(r.error); render(); }
+async function perfSysUndo() { const r = await window.frost.sys.undo(); toast(r.ok ? 'Windows settings are back as they were.' : 'Could not undo.'); perfLoadSys(); }
+
 async function perfBoost() {
   const mc = store.selectedVersion;
   if (!mc) { toast('Choose a Minecraft version on the Versions page first.'); return; }
   if (gameBusy()) { toast('Close Minecraft first, then press FPS Boost.'); return; }
   const tg = mrTarget('mod');
   perfUi.busy = true; perfUi.profile = 'performance'; render();
+  if (perfUi.sys && perfUi.sys.supported && !perfUi.sys.enabled) { const sr = await window.frost.settings.set({ sysBoost: true }); if (sr.ok) perfUi.sys.enabled = true; }
   const r = await window.frost.performance.apply({ mc, loader: loaderFor(mc), profile: 'performance' });
   perfUi.busy = false;
   toast(r.ok ? (r.result.changed ? `Game settings lowered (${r.result.changed}). You can undo below.` : 'Game settings were already cheap.') : r.error);
@@ -79,7 +84,18 @@ function perfBoostCard(ready) {
     h('div', {}, h('h2', {}, 'FPS Boost'),
       h('p', { class: 'muted' }, 'One click: lowers costly game settings (your old file is saved, undo any time) and picks the speed-up mods Sodium, Lithium, FerriteCore, Entity Culling, ImmediatelyFast and ModernFix for you to review. Chat and other settings are not touched.'),
       h('small', { class: 'muted' }, 'The gain depends on your PC and world: the graphics mod alone often doubles FPS on weak PCs, but no number is guaranteed.')),
-    h('button', { class: 'btn primary', disabled: !ready || gameBusy() || perfUi.busy, onclick: perfBoost }, icon('speed'), 'FPS Boost'));
+    h('button', { class: 'btn primary', disabled: !ready || gameBusy() || perfUi.busy, onclick: perfBoost }, icon('speed'), 'FPS Boost'),
+    perfSysRow());
+
+function perfSysRow() {
+  const sy = perfUi.sys;
+  const link = (v, t) => h('button', { class: 'btn', onclick: () => window.frost.sys.driverPage(v) }, t);
+  return h('div', { class: 'perf-sys' },
+    sy && sy.supported ? h('label', { class: 'perf-sys-row' }, h('input', { type: 'checkbox', checked: Boolean(sy.enabled), onchange: (e) => perfSysToggle(e.target.checked) }),
+      h('span', {}, h('b', {}, 'Windows boost while the game runs'), h('small', { class: 'muted' }, ' High performance power plan and the strong GPU for Minecraft. The old power plan comes back when the game closes. No restart, no admin rights.'))) : null,
+    sy && sy.supported && sy.enabled ? h('button', { class: 'btn', onclick: perfSysUndo }, 'Undo Windows boost') : null,
+    h('div', { class: 'perf-sys-row' }, h('span', { class: 'muted' }, 'Newest graphics driver (opens the official page):'), link('nvidia', 'NVIDIA'), link('amd', 'AMD'), link('intel', 'Intel')));
+}
 }
 
 function perfSettingsPanel(ready) {
@@ -147,6 +163,7 @@ function performancePage() {
   const ready = state.installed[ik(mc)] === true;
   if (ready && perfUi.previewKey !== `${perfKey()}|${perfUi.profile}` && !perfUi.previewLoading) setTimeout(perfLoadPreview, 0);
   if (perfUi.modsKey !== mc && !perfUi.modsLoading) setTimeout(perfLoadMods, 0);
+  if (!perfUi.sys) { perfUi.sys = { supported: false, enabled: false, loading: true }; setTimeout(perfLoadSys, 0); }
   return h('div', {}, ...head,
     h('div', { class: 'mr-target' }, `For: Minecraft ${mc} · ${loaderLabel(mc)}`),
     perfBoostCard(ready),

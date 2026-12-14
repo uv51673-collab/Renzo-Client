@@ -5,6 +5,7 @@
 
 // Release notes shown in "What's new". Update this list when you publish a new version.
 const RENZO_NOTES = [
+  { version: '0.1.13', title: 'Renzo Client v0.1.13', text: 'FPS Boost now has an optional Windows boost: while Minecraft runs it uses the High performance power plan (the old plan returns when the game closes) and tells Windows to use the strong GPU for it. One click undo, no restart, no admin rights. Also: buttons to open the official NVIDIA, AMD and Intel driver pages, and cape import now lives in Skins > Capes.' },
   { version: '0.1.12', title: 'Renzo Client v0.1.12', text: 'The right Java is now downloaded together with every Minecraft version you install (checked download, kept for next time), so there is nothing to set up. The manual Java picker is gone from Settings and Home.' },
   { version: '0.1.11', title: 'Renzo Client v0.1.11', text: 'New FPS Boost button (Home shortcut and Performance page): lowers costly game settings with an undo backup and picks Sodium, Lithium, FerriteCore, Entity Culling, ImmediatelyFast and ModernFix for you to review and install. Chat is not touched.' },
   { version: '0.1.10', title: 'Renzo Client v0.1.10', text: 'Cleaner in-game main menu: a dark purple header card with the logo and tagline, flat buttons that light up purple only on hover or keyboard focus, clear focus ring, matching icons and tidier footer spacing.' },

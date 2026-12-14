@@ -133,6 +133,7 @@ contextBridge.exposeInMainWorld('frost', {
     detect: call('java:detect'),
     required: call('java:required'),
   },
+  sys: { info: call('sys:info'), driverPage: call('sys:driverPage'), undo: call('sys:undo') },
   settings: {
     get: call('settings:get'),
     set: call('settings:set'),

@@ -23,13 +23,13 @@ function read() {
   try { raw = JSON.parse(fs.readFileSync(file(), 'utf8')); } catch { /* first run */ }
   const mem = Number.isInteger(raw.memoryMB) && raw.memoryMB >= lim.minMB && raw.memoryMB <= lim.maxMB ? raw.memoryMB : lim.defaultMB;
   const javaPath = typeof raw.javaPath === 'string' && path.isAbsolute(raw.javaPath) ? raw.javaPath : null;
-  return { memoryMB: mem, javaPath, fastFlags: raw.fastFlags !== false, limits: lim };
+  return { memoryMB: mem, javaPath, fastFlags: raw.fastFlags !== false, sysBoost: raw.sysBoost === true, limits: lim };
 }
 
 function write(s) {
   fs.mkdirSync(path.dirname(file()), { recursive: true });
   const tmp = `${file()}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify({ memoryMB: s.memoryMB, javaPath: s.javaPath, fastFlags: s.fastFlags }, null, 2));
+  fs.writeFileSync(tmp, JSON.stringify({ memoryMB: s.memoryMB, javaPath: s.javaPath, fastFlags: s.fastFlags, sysBoost: s.sysBoost === true }, null, 2));
   fs.renameSync(tmp, file());
 }
 
@@ -45,6 +45,10 @@ async function set(patch) {
   if (patch && 'fastFlags' in patch) {
     if (typeof patch.fastFlags !== 'boolean') return { ok: false, error: 'Invalid value for fast mode.' };
     cur.fastFlags = patch.fastFlags;
+  }
+  if (patch && 'sysBoost' in patch) {
+    if (typeof patch.sysBoost !== 'boolean') return { ok: false, error: 'Invalid value.' };
+    cur.sysBoost = patch.sysBoost;
   }
   if (patch && 'javaPath' in patch) {
     if (patch.javaPath === null) cur.javaPath = null;

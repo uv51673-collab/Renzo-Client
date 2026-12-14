@@ -24,6 +24,7 @@ const { createFabric } = require('./fabric');
 const { createPresence } = require('./rpc');
 const playtimeStore = require('./playtime');
 const javaAuto = require('./javaauto');
+const sysboost = require('./sysboost').create({ file: path.join(app.getPath('userData'), 'sysboost.json'), log: (m) => logLine(m) });
 
 // Keep all launcher data in one clear place (no admin rights needed).
 function dataDir() {
@@ -132,6 +133,15 @@ ipcMain.handle('update:get', () => { const u = getDebUpd(); return u ? u.get() :
 ipcMain.handle('update:check', async () => { const u = getDebUpd(); return u ? u.check(true) : { status: 'unavailable', manual: true, current: app.getVersion(), message: 'This install updates itself when the launcher starts.' }; });
 ipcMain.handle('update:download', async () => { const u = getDebUpd(); return u ? u.download() : { ok: false, message: 'Not supported here.' }; });
 ipcMain.handle('update:install', async () => { const u = getDebUpd(); return u ? u.install() : { ok: false, message: 'Not supported here.' }; });
+
+ipcMain.handle('sys:driverPage', async (_e, vendor) => {
+  const url = require('./sysboost').DRIVER_PAGES[vendor];
+  if (!url) return { ok: false, error: 'Unknown vendor.' };
+  try { await shell.openExternal(url); return { ok: true }; } catch (err) { return { ok: false, error: err.message }; }
+});
+ipcMain.handle('sys:info', () => ({ ok: true, supported: sysboost.supported(), enabled: settings.read().sysBoost }));
+ipcMain.handle('sys:undo', async () => { await sysboost.restorePower(); await sysboost.removeGpu(); await settings.set({ sysBoost: false }); return { ok: true }; });
+sysboost.restorePower().catch(() => {});   // the launcher was closed while the game ran: put the old power plan back
 
 ipcMain.handle('app:openLink', async (_e, url) => {
   if (!require('./links').isAllowedLink(url)) return { ok: false, error: 'That link is not allowed.' };
@@ -389,10 +399,11 @@ ipcMain.handle('game:launch', async (e, id, profileId, loader = 'vanilla', modpa
         gameStartedAt = Date.now();
         rpc.game(id, gameStartedAt);
       } else if (st.state === 'running') { rpc.game(id, gameStartedAt || Date.now()); playtime.start(path.basename(gameDir)); }
-      else if (st.state === 'exited' || st.state === 'crashed' || st.state === 'failed') { rpc.idle(); gameStartedAt = null; playtime.stop(); }
+      else if (st.state === 'exited' || st.state === 'crashed' || st.state === 'failed') { rpc.idle(); gameStartedAt = null; playtime.stop(); sysboost.restorePower().catch(() => {}); }
       if (st.state === 'crashed' || st.state === 'failed') logLine(`game ${id} ${st.state}: ${st.message || ''}`);
       if (!e.sender.isDestroyed()) e.sender.send('game:status', st);
     };
+    if (cfg.sysBoost) { try { const sb = await sysboost.start(pick.runtime.path); if (sb.applied.length) logLine(`sysboost applied: ${sb.applied.join(', ')}`); } catch (se) { logLine(`sysboost skipped: ${describeError(se)}`); } }
     return runner.start({ boost: cfg.fastFlags, command: cmd.command, args: cmd.args, cwd: gameDir, logFile: path.join(app.getPath('userData'), 'logs', `game-${loader}-${safe}.log`), id, onStatus: send });
   } catch (err) {
     logLine(`launch ${id} failed: ${describeError(err)}`);

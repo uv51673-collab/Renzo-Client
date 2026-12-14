@@ -471,3 +471,8 @@ code { background: var(--panel-3); border: 1px solid var(--line-2); border-radiu
 .perf-boost { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; border-color: var(--ice-deep); }
 .perf-boost .btn { white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; font-weight: 700; }
 @media (max-width: 760px) { .perf-boost { flex-direction: column; align-items: stretch; } }
+
+.perf-boost { flex-wrap: wrap; }
+.perf-sys { flex-basis: 100%; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; align-items: flex-start; }
+.perf-sys-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.perf-boost .perf-sys .btn { padding: 6px 14px; font-weight: 600; }
