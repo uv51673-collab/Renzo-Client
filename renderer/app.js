@@ -595,7 +595,7 @@ function legacyHomePage() {
     h('div', { class: 'stage-info' },
       h('div', { class: 'hero-label' }, 'Selected version'),
       h('div', { class: 'hero-ver' }, sel || 'Choose a version'),
-      h('div', { class: 'tags' }, h('span', { class: 'tag' }, sel ? loaderLabel(sel) : 'Vanilla'), h('span', { class: `tag ${javaStatus().kind}` }, javaStatus().text)),
+      h('div', { class: 'tags' }, h('span', { class: 'tag' }, sel ? loaderLabel(sel) : 'Vanilla')),
       h('div', { class: 'hero-row' },
         h('a', { class: 'hero-prof', href: '#skins', title: 'Profiles and skins' }, icon('user'), prof ? `Playing as ${prof.name}` : 'No profile yet · add one')),
     ),
@@ -643,7 +643,7 @@ function legacyHomePage() {
   const gb = state.info && state.info.totalMemMB ? `${(state.info.totalMemMB / 1024).toFixed(1)} GB RAM installed` : 'RAM size unknown';
   const right = h('div', { class: 'col' },
     h('a', { class: 'card', href: '#versions' }, h('span', { class: 'ico' }, icon('versions')), h('span', {}, h('b', {}, 'Minecraft version'), h('small', {}, sel || 'Choose one'))),
-    h('a', { class: 'card', href: '#settings' }, h('span', { class: 'ico' }, icon('memory')), h('span', {}, h('b', {}, 'Java and memory'), h('small', {}, state.settings ? `${javaStatus().text} · ${(state.settings.memoryMB / 1024).toFixed(1)} GB` : gb))),
+    h('a', { class: 'card', href: '#settings' }, h('span', { class: 'ico' }, icon('memory')), h('span', {}, h('b', {}, 'Game memory'), h('small', {}, state.settings ? `${(state.settings.memoryMB / 1024).toFixed(1)} GB of ${gb}` : gb))),
     h('a', { class: 'card', href: '#skins' }, h('span', { class: 'ico' }, icon('user')), h('span', {}, h('b', {}, 'Local profile'), h('small', {}, prof ? `${prof.name} · ${state.profiles.length} total` : 'None yet'))),
     h('div', { class: 'list-title' }, 'Recent versions'),
     recents.length
@@ -872,8 +872,8 @@ function perfPanel() {
 }
 
 function settingsPage() {
-  return h('div', {}, h('h1', {}, 'Settings'), h('p', { class: 'sub' }, 'Java, memory and performance for Minecraft. More settings arrive in later phases.'),
-    h('div', { class: 'settings-grid' }, javaPanel(), memoryPanel(), perfPanel()));
+  return h('div', {}, h('h1', {}, 'Settings'), h('p', { class: 'sub' }, 'Memory and performance for Minecraft. Java is downloaded for you together with each version.'),
+    h('div', { class: 'settings-grid' }, memoryPanel(), perfPanel()));
 }
 
 /* ---------- Other pages ---------- */

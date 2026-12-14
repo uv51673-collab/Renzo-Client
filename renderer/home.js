@@ -5,6 +5,7 @@
 
 // Release notes shown in "What's new". Update this list when you publish a new version.
 const RENZO_NOTES = [
+  { version: '0.1.12', title: 'Renzo Client v0.1.12', text: 'The right Java is now downloaded together with every Minecraft version you install (checked download, kept for next time), so there is nothing to set up. The manual Java picker is gone from Settings and Home.' },
   { version: '0.1.11', title: 'Renzo Client v0.1.11', text: 'New FPS Boost button (Home shortcut and Performance page): lowers costly game settings with an undo backup and picks Sodium, Lithium, FerriteCore, Entity Culling, ImmediatelyFast and ModernFix for you to review and install. Chat is not touched.' },
   { version: '0.1.10', title: 'Renzo Client v0.1.10', text: 'Cleaner in-game main menu: a dark purple header card with the logo and tagline, flat buttons that light up purple only on hover or keyboard focus, clear focus ring, matching icons and tidier footer spacing.' },
   { version: '0.1.9', title: 'Renzo Client v0.1.9', text: 'Fixes the in-game main menu: Multiplayer no longer opens Realms or Mods by mistake, the Mod Menu "Mods" button is back, and the menu uses fewer draw calls so clicks respond faster.' },
@@ -149,8 +150,7 @@ function homeStage({ sel, prof, installed, busy, go, btnText, insts }) {
       h('div', { class: 'r-stage-title' }, sel ? `Renzo ${sel}` : 'Renzo Client'),
       h('div', { class: 'r-chips' },
         h('button', { class: 'r-chip2', title: 'Change version', onclick: () => { location.hash = '#versions'; } }, icon('package'), sel ? `${loaderLabel(sel)} ${sel}` : 'No version'),
-        gb ? h('span', { class: 'r-chip2 static' }, icon('memory'), gb) : null,
-        h('span', { class: `r-chip2 static ${javaStatus().kind}` }, icon('cpu'), javaStatus().text)),
+        gb ? h('span', { class: 'r-chip2 static' }, icon('memory'), gb) : null),
       split,
       h('a', { class: 'r-manage', href: '#mods' }, icon('package'), 'Manage mods & packs'),
       h('div', { class: 'r-ptiles' },
@@ -191,7 +191,6 @@ function renzoHome() {
     renzoImg('enderman.webp', 'r-card-bg end', 301, 159),
     h('div', { class: 'r-card-in' },
       h('h2', {}, icon('settings'), 'Your setup'),
-      row('cpu', 'Java', javaStatus().text, '#settings'),
       row('memory', 'Game memory', state.settings ? `${(state.settings.memoryMB / 1024).toFixed(1)} GB of ${gb}` : `${gb} installed`, '#settings'),
       row('user', 'Profile', prof ? prof.name : 'None yet', '#skins'),
     ),

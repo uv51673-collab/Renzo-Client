@@ -245,8 +245,26 @@ ipcMain.handle('install:start', async (e, id, loader = 'vanilla') => {
     const inst = getInstaller();
     let marker = null;
     if (loader === 'vanilla' || !inst.installed(id)) marker = await inst.install(id, entry, opts);   // Fabric sits on top of vanilla
-    if (loader === 'fabric') { const f = await getFabric().install(id, opts); return { ok: true, files: marker ? marker.files : 0, loaderVersion: f.loaderVersion }; }
-    return { ok: true, files: marker.files };
+    let loaderVersion = null;
+    if (loader === 'fabric') { const f = await getFabric().install(id, opts); loaderVersion = f.loaderVersion; }
+    // Java: fetch the Java this version needs together with the game (checked download, kept for next time). A failure here is not fatal:
+    // launching tries again and says what went wrong.
+    try {
+      const cur = loader === 'fabric' ? inst.findLoaderInstall(id, 'fabric') : inst.installed(id);
+      const cfg = settings.read();
+      const want = cfg.javaPath || !cur ? null : javaAuto.recommendedMajor(cur.javaMajor);
+      if (want) {
+        const have = (await java.detect(false)).some((r) => r.major === want);
+        if (!have) {
+          const send = (phase, extra = {}) => { if (!e.sender.isDestroyed()) e.sender.send('install:progress', { id, phase, filesDone: 0, filesTotal: 0, bytesDone: 0, bytesTotal: 0, ...extra }); };
+          let last = -1; send(`Downloading Java ${want}`);
+          const got = await javaAuto.ensure({ major: want, dir: path.join(app.getPath('userData'), 'java'), userAgent: `RenzoClient/${app.getVersion()}`,
+            onProgress: (pr) => { const pct = Math.floor(pr * 100); if (pct !== last) { last = pct; send(`Downloading Java ${want}: ${pct}%`, { bytesDone: pct, bytesTotal: 100 }); } } });
+          if (got.ok) { logLine(`java ${got.major} ready at ${got.path}`); await java.detect(true); } else logLine(`java ${want} download skipped: ${got.error}`);
+        }
+      }
+    } catch (je) { logLine(`java after install skipped: ${describeError(je)}`); }
+    return loader === 'fabric' ? { ok: true, files: marker ? marker.files : 0, loaderVersion } : { ok: true, files: marker.files };
   } catch (err) {
     if (err instanceof Cancelled) return { ok: false, cancelled: true };
     const detail = describeError(err);
