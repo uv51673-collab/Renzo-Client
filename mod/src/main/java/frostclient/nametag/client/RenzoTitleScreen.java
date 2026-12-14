@@ -22,7 +22,7 @@ public final class RenzoTitleScreen extends TitleScreen {
     private static final String[] KEYS = { "menu.singleplayer", "menu.multiplayer", "menu.online", "menu.options", "menu.quit" };
     private static final int SLOTS = 6, MODS = 5;
     private static final String[] LABELS = { "Singleplayer", "Multiplayer", "Realms", "Options...", "Quit Game", "Mods" };
-    private static final String[] ICONS = { "play", "people", "tiles", "gear", "exit", "tiles" };
+    private static final String[] ICONS = { "play", "people", "tiles", "gear", "exit", "folder" };
 
     private final ClickableWidget[] vanilla = new ClickableWidget[6];
     private final int[] bx = new int[6], by = new int[6], bw = new int[6], bh = new int[6];
@@ -30,7 +30,7 @@ public final class RenzoTitleScreen extends TitleScreen {
     private final long openedAt = System.nanoTime();
     private long lastNs = System.nanoTime();
     private int logoY, titleY;
-    private boolean showTitle = true;
+    private boolean fullHeader = true;
 
     public RenzoTitleScreen() { super(); }
 
@@ -68,15 +68,15 @@ public final class RenzoTitleScreen extends TitleScreen {
         int cx = (width - colW) / 2;
         int rows = mods ? 5 : 4;
         int total = rows * h + (rows - 1) * gap;
-        int y = Math.min(Math.max(Math.round(height * 0.43f), 112), height - 18 - total);   // never run off the bottom on a small window
-        showTitle = y >= 30 + 52 + 18;
+        int y = Math.min(Math.max(Math.round(height * 0.43f), 128), height - 18 - total);   // never run off the bottom on a small window
+        fullHeader = y >= 126;
         for (int i = 0; i < 3; i++) { bx[i] = cx; by[i] = y; bw[i] = colW; bh[i] = h; y += h + gap; }
         if (mods) { bx[MODS] = cx; by[MODS] = y; bw[MODS] = colW; bh[MODS] = h; y += h + gap; }
         y += gap;
         int half = (colW - gap) / 2;
         bx[3] = cx; by[3] = y; bw[3] = half; bh[3] = h;
         bx[4] = cx + colW - half; by[4] = y; bw[4] = half; bh[4] = h;
-        logoY = 30; titleY = 30 + 52;
+        logoY = 30; titleY = 30 + 50;
         for (int i = 0; i < SLOTS; i++) {
             ClickableWidget w = vanilla[i];
             if (w == null) continue;
@@ -117,45 +117,50 @@ public final class RenzoTitleScreen extends TitleScreen {
         ctx.fill(0, 0, width, height, 0x40000A1E);                                                   // light dark veil, the aurora stays clear
         ctx.fillGradient(0, height * 11 / 20, width, height, 0x00000000, 0x90050A1C);                // deeper at the bottom for the buttons
 
-        // logo: Minecraft's own title logo, "Renzo Client" under it, a short tagline beside
+        // header: a dark translucent purple card behind Minecraft's own logo, "Renzo Client" and the tagline centred under it
+        int pw = Math.min(width - 16, 300), px = (width - pw) / 2, ph = fullHeader ? 96 : 60, py = 22;
+        ctx.fill(px - 1, py - 1, px + pw + 1, py + ph + 1, fa(0x228B5CF6, k));                          // faint glow
+        ctx.fill(px, py, px + pw, py + ph, fa(0xB00F0A26, k));
+        frame(ctx, px, py, pw, ph, fa(0xFF6D3FE0, k));
         new LogoDrawer(false).draw(ctx, width, k);
-        Text rz = lab("Renzo "), cl = lab("Client");
-        if (showTitle) {
-        float ts = 2f; int tw = Math.round((tr.getWidth(rz) + tr.getWidth(cl)) * ts);
-        Gfx.push(ctx, (width - tw) / 2f, titleY, ts);
-        ctx.drawText(tr, rz, 0, 0, fa(TEXT, k), true);
-        ctx.drawText(tr, cl, tr.getWidth(rz), 0, fa(0xFFB07CFF, k), true);
-        Gfx.pop(ctx);
-        Text tag = lab("Play Better. With Renzo.");
-        int tgx = width / 2 + Math.round(tw / 2f) + 6;
-        if (tgx + tr.getWidth(tag) < width - 4) ctx.drawText(tr, tag, tgx, titleY + 4, fa(VIOLET_LIGHT, k), true);
+        if (fullHeader) {
+            Text rz = lab("Renzo "), cl = lab("Client");
+            float ts = 2f; int tw = Math.round((tr.getWidth(rz) + tr.getWidth(cl)) * ts);
+            Gfx.push(ctx, (width - tw) / 2f, titleY, ts);
+            ctx.drawText(tr, rz, 0, 0, fa(TEXT, k), true);
+            ctx.drawText(tr, cl, tr.getWidth(rz), 0, fa(0xFFB07CFF, k), true);
+            Gfx.pop(ctx);
+            Text tag = lab("Play Better. With Renzo.");
+            ctx.drawText(tr, tag, (width - tr.getWidth(tag)) / 2, titleY + 19, fa(VIOLET_LIGHT, k), true);
         }
 
-        // buttons
-        boolean anyFocus = false;
+        // buttons: flat dark translucent; only the hovered or keyboard-focused one turns bright purple (with a faint glow); focus also gets a white ring
         for (int i = 0; i < SLOTS; i++) {
             ClickableWidget w = vanilla[i];
             if (w == null) continue;
-            boolean active = w.active, hot = active && (in(i, mx, my) || w.isFocused());
+            boolean active = w.active, over = in(i, mx, my), foc = active && w.isFocused(), hot = active && (over || foc);
             glow[i] += ((hot ? 1f : 0f) - glow[i]) * Math.min(1f, dt * 14f);                             // smooth hover
             float g = glow[i];
             int x = bx[i], y = by[i], bwid = bw[i], bhei = bh[i];
-            int top = active ? lerp(0xC8241A4E, 0xE05B34C8, g) : 0xA0202030, bot = active ? lerp(0xC8120C2C, 0xE0341C84, g) : 0xA0121220;
-            ctx.fill(x + 1, y + bhei, x + bwid - 1, y + bhei + 1, fa(0x55000000, k));                       // soft shadow
-            ctx.fillGradient(x, y, x + bwid, y + bhei, fa(top, k), fa(bot, k));
-            frame(ctx, x, y, bwid, bhei, fa(active ? lerp(VIOLET_DEEP | 0xFF000000, VIOLET_LIGHT, g) : 0xFF3A3A4C, k));
-            ctx.fill(x + 1, y + 1, x + bwid - 1, y + 2, fa(0x30FFFFFF, k));                                  // light edge on top
+            if (g > 0.02f) ctx.fill(x - 1, y - 1, x + bwid + 1, y + bhei + 1, fa(lerp(0x00A78BFA, 0x40A78BFA, g), k));   // glow
+            ctx.fill(x, y, x + bwid, y + bhei, fa(active ? lerp(0xB0120C2A, 0xE06D3FE0, g) : 0x90181826, k));
+            frame(ctx, x, y, bwid, bhei, fa(active ? lerp(0xFF3B2A7A, VIOLET_LIGHT, g) : 0xFF2E2E40, k));
+            if (foc) frame(ctx, x + 1, y + 1, bwid - 2, bhei - 2, fa(0xFFFFFFFF, k));
             int col = active ? TEXT : 0xFF7A7A90;
             Text lt = lab(LABELS[i]); int tw2 = tr.getWidth(lt), iw = 9, gp = 7;
             int sx = x + (bwid - (iw + gp + tw2)) / 2, cy = y + (bhei - 9) / 2;
             Icons.draw(ctx, ICONS[i], sx, cy, 1, fa(col, k));
             ctx.drawText(tr, lt, sx + iw + gp, cy + 1, fa(col, k), true);
-            if (i == 2 && active) Icons.draw(ctx, "diamond", x + bwid - 16, cy, 1, fa(VIOLET_LIGHT, k));   // Realms marker, as in the reference
         }
+
+        // footer: both texts keep the same 10 px edge padding; the left one is dropped if the window is too narrow for both
         Text left = lab("Renzo Client"), right = lab("Minecraft " + MinecraftClient.getInstance().getGameVersion());
-        Icons.draw(ctx, "diamond", 6, height - 12, 1, fa(VIOLET, k));
-        ctx.drawText(tr, left, 18, height - 12, fa(TEXT, k), true);
-        ctx.drawText(tr, right, width - tr.getWidth(right) - 6, height - 12, fa(TEXT, k), true);
+        int fy = height - 16, pad = 10, rx = width - tr.getWidth(right) - pad;
+        if (pad + 12 + tr.getWidth(left) + 12 < rx) {
+            Icons.draw(ctx, "diamond", pad, fy, 1, fa(VIOLET, k));
+            ctx.drawText(tr, left, pad + 12, fy, fa(TEXT, k), true);
+        }
+        ctx.drawText(tr, right, rx, fy, fa(TEXT, k), true);
     }
 
     private static int lerp(int a, int b, float t) {
