@@ -16,9 +16,9 @@ final class FrostLogo {
     private static Text discord;
     private static boolean triedDiscord;
     private static final Map<String, Text> UI = new HashMap<>();
-    private static final Text[] BG = new Text[24];
+    private static final Text[] BG = new Text[12];
     private FrostLogo() { }
-    /** Tile 0..23 of the title-screen background (6 columns x 4 rows of 128x108, custom font "frostclient:renzo_bg"). Null if it cannot be built. */
+    /** Tile 0..11 of the title-screen background (4 columns x 3 rows of 192x144, custom font "frostclient:renzo_bg"). Null if it cannot be built. */
     static Text bgTile(int i) {
         if (i < 0 || i >= BG.length) return null;
         if (BG[i] == null) {

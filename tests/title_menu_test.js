@@ -11,7 +11,7 @@ t('no fake buttons: only widgets found in vanilla get a button', /if \(w == null
 t('hook swaps only the exact vanilla TitleScreen class, outside a world', /TITLE_MENU_ON && client\.world == null[^\n]*getClass\(\) == TitleScreen\.class[^\n]*new RenzoTitleScreen\(\)/.test(hook));
 t('title menu switch is on', /TITLE_MENU_ON = true/.test(hook));
 const font = JSON.parse(fs.readFileSync(path.join(R, 'font/renzo_bg.json'), 'utf8')).providers[0];
-t('background font: 4 rows x 6 tiles, each under the 256 px glyph limit', font.chars.length === 4 && font.chars.every((r) => [...r].length === 6) && font.height <= 256);
+t('background font: 3 rows x 4 tiles, each under the 256 px glyph limit', font.chars.length === 3 && font.chars.every((r) => [...r].length === 4) && font.height <= 256);
 t('background texture exists', fs.existsSync(path.join(R, 'textures/font/renzo_bg.png')));
 t('no heavy effects (no blur, no shaders)', !/blur|shader/i.test(scr));
 console.log(`${ok} passed, ${bad} failed`); process.exit(bad ? 1 : 0);

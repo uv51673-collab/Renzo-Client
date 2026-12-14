@@ -15,17 +15,18 @@ import net.minecraft.text.TranslatableTextContent;
  * Singleplayer, Multiplayer, Realms, Options and Quit Game are the vanilla widgets, made invisible and parked exactly over the
  * buttons drawn here. A click, the keyboard (Tab, Enter) and the realms/quit logic therefore stay vanilla on every Minecraft version.
  * Nothing that is not on screen as a vanilla button is drawn as a button (no fake buttons): if a version has no Realms button, none is shown.
- * The background is the bundled snowy aurora picture, drawn as 24 small font tiles (a font glyph must fit Minecraft's 256 px glyph atlas).
+ * The background is the bundled snowy aurora picture, drawn as 12 font tiles (a font glyph must fit Minecraft's 256 px glyph atlas).
  */
 public final class RenzoTitleScreen extends TitleScreen {
     private static final int VIOLET = 0xFF8B5CF6, VIOLET_LIGHT = 0xFFC4B5FD, VIOLET_DEEP = 0xFF4C2A9E, TEXT = 0xFFF5F3FF, MUTED = 0xFFC4C0E8;
     private static final String[] KEYS = { "menu.singleplayer", "menu.multiplayer", "menu.online", "menu.options", "menu.quit" };
-    private static final String[] LABELS = { "Singleplayer", "Multiplayer", "Realms", "Options...", "Quit Game" };
-    private static final String[] ICONS = { "play", "people", "tiles", "gear", "exit" };
+    private static final int SLOTS = 6, MODS = 5;
+    private static final String[] LABELS = { "Singleplayer", "Multiplayer", "Realms", "Options...", "Quit Game", "Mods" };
+    private static final String[] ICONS = { "play", "people", "tiles", "gear", "exit", "tiles" };
 
-    private final ClickableWidget[] vanilla = new ClickableWidget[5];
-    private final int[] bx = new int[5], by = new int[5], bw = new int[5], bh = new int[5];
-    private final float[] glow = new float[5];
+    private final ClickableWidget[] vanilla = new ClickableWidget[6];
+    private final int[] bx = new int[6], by = new int[6], bw = new int[6], bh = new int[6];
+    private final float[] glow = new float[6];
     private final long openedAt = System.nanoTime();
     private long lastNs = System.nanoTime();
     private int logoY, titleY;
@@ -39,32 +40,47 @@ public final class RenzoTitleScreen extends TitleScreen {
     private int fa(int argb, float k) { return Gfx.a(argb, Math.round(k * 100)); }
 
     @Override
-    protected void init() {
-        super.init();   // vanilla builds its own buttons: find the five we show, hide every other widget (language, accessibility, other mods)
-        for (int i = 0; i < 5; i++) vanilla[i] = null;
+    protected void init() { super.init(); sync(); }
+
+    @Override
+    public void tick() { super.tick(); sync(); }
+
+    /**
+     * Finds the real buttons and parks them exactly under the buttons drawn here. This runs on every tick and every frame, not only once:
+     * other mods (Mod Menu and others) add or move buttons after init, and a stray widget left under a drawn button would catch the click
+     * (that was the "Multiplayer opens Realms or Mods" bug). Every widget that is not one of ours is hidden and moved away; the Mod Menu
+     * "Mods" button, if it exists, gets a button of its own.
+     */
+    private void sync() {
+        for (int i = 0; i < SLOTS; i++) vanilla[i] = null;
         for (Element e : children()) {
             if (!(e instanceof ClickableWidget w)) continue;
             String k = key(w.getMessage()); int idx = -1;
-            for (int i = 0; i < KEYS.length; i++) if (KEYS[i].equals(k)) idx = i;
-            if (idx >= 0 && vanilla[idx] == null) vanilla[idx] = w;
-            else { w.setX(-4000); w.setY(-4000); w.visible = false; }
+            for (int i = 0; i < 5; i++) if (KEYS[i].equals(k)) idx = i;
+            if (idx < 0 && (("modmenu.title".equals(k)) || w.getClass().getName().contains("ModMenu"))) idx = MODS;
+            if (idx >= 0 && (vanilla[idx] == null || vanilla[idx] == w)) vanilla[idx] = w;
+            else { w.visible = false; w.active = false; w.setX(-4000); w.setY(-4000); }
         }
         // layout, as fractions of the screen so it scales with every resolution and GUI scale
+        boolean mods = vanilla[MODS] != null;
         int colW = Math.min(width - 20, Math.max(180, Math.round(width * 0.45f)));
         int h = Math.max(14, Math.round(height * 0.082f)), gap = Math.max(3, Math.round(height * 0.015f));
         int cx = (width - colW) / 2;
-        int total = 4 * h + 3 * gap;
+        int rows = mods ? 5 : 4;
+        int total = rows * h + (rows - 1) * gap;
         int y = Math.min(Math.max(Math.round(height * 0.43f), 112), height - 18 - total);   // never run off the bottom on a small window
         showTitle = y >= 30 + 52 + 18;
         for (int i = 0; i < 3; i++) { bx[i] = cx; by[i] = y; bw[i] = colW; bh[i] = h; y += h + gap; }
+        if (mods) { bx[MODS] = cx; by[MODS] = y; bw[MODS] = colW; bh[MODS] = h; y += h + gap; }
         y += gap;
         int half = (colW - gap) / 2;
         bx[3] = cx; by[3] = y; bw[3] = half; bh[3] = h;
         bx[4] = cx + colW - half; by[4] = y; bw[4] = half; bh[4] = h;
         logoY = 30; titleY = 30 + 52;
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < SLOTS; i++) {
             ClickableWidget w = vanilla[i];
             if (w == null) continue;
+            w.visible = true;
             w.setX(bx[i]); w.setY(by[i]); w.setWidth(bw[i]); w.setHeight(bh[i]);
             w.setAlpha(0f);
         }
@@ -82,10 +98,10 @@ public final class RenzoTitleScreen extends TitleScreen {
         ctx.fill(0, 0, width, height, 0xFF071329);
         float s = Math.max(width / 768f, height / 432f), ox = (width - 768 * s) / 2f, oy = (height - 432 * s) / 2f, ts = s * 1.012f;
         TextRenderer tr = textRenderer;
-        for (int r = 0; r < 4; r++) for (int c = 0; c < 6; c++) {
-            Text t = FrostLogo.bgTile(r * 6 + c);
+        for (int r = 0; r < 3; r++) for (int c = 0; c < 4; c++) {
+            Text t = FrostLogo.bgTile(r * 4 + c);
             if (t == null) return;   // font missing: keep the plain navy
-            Gfx.push(ctx, ox + c * 128 * s, oy + r * 108 * s, ts);
+            Gfx.push(ctx, ox + c * 192 * s, oy + r * 144 * s, ts);
             ctx.drawText(tr, t, 0, 0, 0xFFFFFFFF, false);
             Gfx.pop(ctx);
         }
@@ -95,6 +111,7 @@ public final class RenzoTitleScreen extends TitleScreen {
     public void render(DrawContext ctx, int mx, int my, float delta) {
         long now = System.nanoTime(); float dt = Math.min(0.1f, (now - lastNs) / 1e9f); lastNs = now;
         float k = Math.min(1f, (now - openedAt) / 220_000_000f);
+        sync();
         TextRenderer tr = textRenderer;
         background(ctx);
         ctx.fill(0, 0, width, height, 0x40000A1E);                                                   // light dark veil, the aurora stays clear
@@ -116,7 +133,7 @@ public final class RenzoTitleScreen extends TitleScreen {
 
         // buttons
         boolean anyFocus = false;
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < SLOTS; i++) {
             ClickableWidget w = vanilla[i];
             if (w == null) continue;
             boolean active = w.active, hot = active && (in(i, mx, my) || w.isFocused());
