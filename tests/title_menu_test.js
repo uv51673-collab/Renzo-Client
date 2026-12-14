@@ -14,4 +14,10 @@ const font = JSON.parse(fs.readFileSync(path.join(R, 'font/renzo_bg.json'), 'utf
 t('background font: 3 rows x 4 tiles, each under the 256 px glyph limit', font.chars.length === 3 && font.chars.every((r) => [...r].length === 4) && font.height <= 256);
 t('background texture exists', fs.existsSync(path.join(R, 'textures/font/renzo_bg.png')));
 t('no heavy effects (no blur, no shaders)', !/blur|shader/i.test(scr));
+t('Discord card is a real widget that opens the launcher invite', /ButtonWidget\.builder\(Text\.literal\("Discord"\), b -> launch\(DISCORD\)\)/.test(scr) && /discord\.gg\/KSjCUWbBGz/.test(scr));
+t('Renzo menu button opens the client menu screen', /new FrostMenuScreen\(\)/.test(scr));
+t('our own two buttons are never hidden as strays', /w == discordBtn \|\| w == menuBtn/.test(scr));
+t('no Discover or Store button (there are no such pages, so no fake ones)', !/"Discover"|"Store"/.test(scr));
+t('layout: Realms | Mods half-width row, Quit bottom-centre, Options top-right', /bx\[MODS\] = cx \+ colW - half/.test(scr) && /by\[4\] = qy/.test(scr) && /bx\[3\] = width - 8 - sz/.test(scr));
+t('slow background drift stays cheap (one offset, no extra draws)', /Math\.sin\(tsec/.test(scr) && /zoom = 1\.08f/.test(scr));
 console.log(`${ok} passed, ${bad} failed`); process.exit(bad ? 1 : 0);
