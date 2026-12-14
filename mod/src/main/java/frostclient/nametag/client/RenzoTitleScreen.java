@@ -4,7 +4,6 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.Element;
-import net.minecraft.client.gui.LogoDrawer;
 import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.ClickableWidget;
@@ -34,7 +33,7 @@ public final class RenzoTitleScreen extends TitleScreen {
     private final long openedAt = System.nanoTime();
     private long lastNs = System.nanoTime();
     private int logoY, titleY;
-    private boolean fullHeader = true;
+    private int headerMode = 2;                                                    // 2 = logo + name + tagline, 1 = logo + name, 0 = small logo only
     private ButtonWidget discordBtn, menuBtn;                                    // our own invisible hit areas (real widgets: click, Tab and Enter work)
     private int dx, dy, dw, dh, mx0, my0, mw0;                                   // Discord card, Renzo menu button
 
@@ -84,7 +83,7 @@ public final class RenzoTitleScreen extends TitleScreen {
         int cardH = Math.round(h * 1.3f);
         int total = 3 * h + 2 * gap + gap + cardH;
         int y = Math.max(Math.min(Math.round(height * 0.41f), qy - 6 - total), 70);
-        fullHeader = y >= 126;
+        headerMode = y >= 112 ? 2 : y >= 78 ? 1 : 0;
         bx[0] = cx; by[0] = y; bw[0] = colW; bh[0] = h; y += h + gap;
         bx[1] = cx; by[1] = y; bw[1] = colW; bh[1] = h; y += h + gap;
         int half = (colW - gap) / 2;
@@ -119,17 +118,17 @@ public final class RenzoTitleScreen extends TitleScreen {
         ctx.fill(x + 1, y, x + w - 1, y + h, fill); ctx.fill(x, y + 1, x + 1, y + h - 1, fill); ctx.fill(x + w - 1, y + 1, x + w, y + h - 1, fill);
     }
 
-    /** One button: dark translucent, rounded, bright purple only while hovered or keyboard-focused; text and icon centred (icon only if narrow). */
+    /** One button, FASTCLIENT style: compact, rounded, translucent and purple; brighter purple only while hovered or keyboard-focused. Inter font, icon left of the label. */
     private void button(DrawContext ctx, TextRenderer tr, int gi, int x, int y, int w, int h, String icon, String label, boolean active, boolean hot, float dt, float k, boolean focus) {
         glow[gi] += ((hot ? 1f : 0f) - glow[gi]) * Math.min(1f, dt * 14f);
         float g = glow[gi];
-        if (g > 0.02f) box(ctx, x - 1, y - 1, w + 2, h + 2, fa(lerp(0x00A78BFA, 0x40A78BFA, g), k));
-        box(ctx, x, y + 1, w, h, fa(0x50000000, k));                                                    // soft shadow
-        box(ctx, x, y, w, h, fa(active ? lerp(0xC0120C2A, 0xE06D3FE0, g) : 0x90181826, k));
-        frame(ctx, x, y, w, h, fa(active ? lerp(0xFF3B2A7A, VIOLET_LIGHT, g) : 0xFF2E2E40, k));
+        if (g > 0.02f) box(ctx, x - 1, y - 1, w + 2, h + 2, fa(lerp(0x00A78BFA, 0x45A78BFA, g), k));
+        box(ctx, x, y + 1, w, h, fa(0x55000000, k));                                                    // soft shadow
+        box(ctx, x, y, w, h, fa(active ? lerp(0xCC4A2A9C, 0xEE8B5CF6, g) : 0x90181826, k));
+        frame(ctx, x, y, w, h, fa(active ? lerp(0xFF7C5CD6, VIOLET_LIGHT, g) : 0xFF2E2E40, k));
         if (focus) frame(ctx, x + 1, y + 1, w - 2, h - 2, fa(0xFFFFFFFF, k));
-        int col = active ? TEXT : 0xFF7A7A90;
-        Text lt = lab(label); int tw = tr.getWidth(lt), iw = 9, gp = 7, cy = y + (h - 9) / 2;
+        int col = active ? 0xFFFFFFFF : 0xFF7A7A90;
+        Text lt = FrostLogo.ui(label); int tw = tr.getWidth(lt), iw = 9, gp = 6, cy = y + (h - 9) / 2;
         if (label.isEmpty() || tw + iw + gp + 8 > w) { Icons.draw(ctx, icon, x + (w - iw) / 2, cy, 1, fa(col, k)); return; }
         int sx = x + (w - (iw + gp + tw)) / 2;
         Icons.draw(ctx, icon, sx, cy, 1, fa(col, k));
@@ -162,21 +161,22 @@ public final class RenzoTitleScreen extends TitleScreen {
         ctx.fillGradient(0, 0, width, height * 22 / 100, 0x70050A1C, 0x00000000);                       // vignette: darker top and bottom
         ctx.fillGradient(0, height * 11 / 20, width, height, 0x00000000, 0x90050A1C);
 
-        // header: a dark translucent purple card behind Minecraft's own logo, "Renzo Client" and the tagline centred under it
-        int pw = Math.min(width - 16, 300), px = (width - pw) / 2, ph = fullHeader ? 96 : 60, py = 22;
-        box(ctx, px - 1, py - 1, pw + 2, ph + 2, fa(0x228B5CF6, k));
-        box(ctx, px, py, pw, ph, fa(0xB00F0A26, k));
-        frame(ctx, px, py, pw, ph, fa(0xFF6D3FE0, k));
-        new LogoDrawer(false).draw(ctx, width, k);
-        if (fullHeader) {
-            Text rz = lab("Renzo "), cl = lab("Client");
-            float ts = 2f; int tw = Math.round((tr.getWidth(rz) + tr.getWidth(cl)) * ts);
-            Gfx.push(ctx, (width - tw) / 2f, titleY, ts);
-            ctx.drawText(tr, rz, 0, 0, fa(TEXT, k), true);
-            ctx.drawText(tr, cl, tr.getWidth(rz), 0, fa(0xFFB07CFF, k), true);
-            Gfx.pop(ctx);
-            Text tag = lab("Play Better. With Renzo.");
-            ctx.drawText(tr, tag, (width - tr.getWidth(tag)) / 2, titleY + 19, fa(VIOLET_LIGHT, k), true);
+        // header like the reference: the Renzo logo on top, the name in Inter under it (no card, no Minecraft logo)
+        Text logo = FrostLogo.get(), title = FrostLogo.ui("RENZO CLIENT");
+        float ws = headerMode == 2 ? 2.2f : headerMode == 1 ? 1.5f : 1.2f;
+        int hy = 20;
+        if (logo != null) {
+            int lw = Math.round(tr.getWidth(logo) * ws);
+            Gfx.push(ctx, (width - lw) / 2f, hy, ws); ctx.drawText(tr, logo, 0, 0, fa(0xFFFFFFFF, k), false); Gfx.pop(ctx);
+            hy += Math.round(20 * ws) + 3;
+        }
+        if (headerMode >= 1) {
+            float ts = 1.5f; int tw = Math.round(tr.getWidth(title) * ts);
+            Gfx.push(ctx, (width - tw) / 2f, hy, ts); ctx.drawText(tr, title, 0, 0, fa(TEXT, k), true); Gfx.pop(ctx);
+            if (headerMode == 2) {
+                Text tag = FrostLogo.ui("Play Better. With Renzo.");
+                ctx.drawText(tr, tag, (width - tr.getWidth(tag)) / 2, hy + 16, fa(VIOLET_LIGHT, k), true);
+            }
         }
 
         // vanilla-backed buttons (Singleplayer, Multiplayer, Realms, Mods, Quit) and the small Options button
@@ -200,9 +200,9 @@ public final class RenzoTitleScreen extends TitleScreen {
         Text dl = FrostLogo.discord();
         if (dl != null) ctx.drawText(tr, dl, dx + 10, dy + (dh - 22) / 2, fa(0xFFFFFFFF, k), false);
         int tx = dx + 10 + 30 + 8, tyy = dy + dh / 2 - 9;
-        ctx.drawText(tr, lab("Join the "), tx, tyy, fa(TEXT, k), true);
-        ctx.drawText(tr, lab("Renzo Discord"), tx + tr.getWidth(lab("Join the ")), tyy, fa(0xFF7B86FF, k), true);
-        ctx.drawText(tr, lab("Updates and help"), tx, tyy + 10, fa(dHot ? TEXT : MUTED, k), false);
+        ctx.drawText(tr, FrostLogo.ui("Join the "), tx, tyy, fa(TEXT, k), true);
+        ctx.drawText(tr, FrostLogo.ui("Renzo Discord"), tx + tr.getWidth(FrostLogo.ui("Join the ")), tyy, fa(0xFFA5ADFF, k), true);
+        ctx.drawText(tr, FrostLogo.ui("Updates and help"), tx, tyy + 10, fa(dHot ? TEXT : MUTED, k), false);
 
         // footer: both texts keep the same 10 px edge padding; the left one is dropped if the window is too narrow for both
         Text left = lab("Renzo Client"), right = lab("Minecraft " + MinecraftClient.getInstance().getGameVersion());
