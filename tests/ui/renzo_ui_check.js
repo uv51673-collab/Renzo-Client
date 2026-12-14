@@ -73,7 +73,11 @@ const mock = () => {
       await p.evaluate(() => { location.hash = '#home'; }); await p.waitForTimeout(150);
       t('Home has an FPS Boost shortcut', await p.$$eval('.shortcuts a[href="#performance"]', (a) => a.length) === 1);
       await p.evaluate(() => { location.hash = '#skins'; }); await p.waitForTimeout(250);
-      t('Skins page has the cape import in its second section', await p.$$eval('.skins-grid > .preview #cape-panel .btn', (a) => a.some((x) => /cape/i.test(x.textContent))));
+      t('Skins page no longer carries the cape panel', (await p.$$('#cape-panel')).length === 0);
+      await p.click('.tabs .tab:nth-child(2)'); await p.waitForTimeout(250);
+      if (process.env.SHOTS && w === 1180) await p.screenshot({ path: path.join(process.env.SHOTS, 'page-capes.png') });
+      t('Capes tab (second section) has the cape import', await p.$$eval('#cape-panel .btn', (a) => a.some((x) => /cape/i.test(x.textContent))));
+      await p.click('.tabs .tab:nth-child(1)'); await p.waitForTimeout(100);
       await p.evaluate(() => { location.hash = '#performance'; }); await p.waitForTimeout(300);
       const boostBtn = await p.$('.perf-boost .btn.primary');
       t('Performance page has an FPS Boost button', !!boostBtn);
@@ -82,7 +86,7 @@ const mock = () => {
         t('FPS Boost applies the Performance Focus profile', (await p.evaluate(() => window.__boost && window.__boost.profile)) === 'performance');
         t('FPS Boost asks for a plan with Sodium but not the optional Dynamic FPS', JSON.stringify(await p.evaluate(() => window.__plan && window.__plan.ids)) === JSON.stringify(['AANobbMI']));
       }
-      await p.evaluate(() => { location.hash = '#home'; }); await p.waitForTimeout(150);
+      await p.keyboard.press('Escape'); await p.evaluate(() => { document.querySelectorAll('.modal-back, .toast').forEach((e) => e.remove()); location.hash = '#home'; }); await p.waitForTimeout(400);
     }
     await p.screenshot({ path: path.join(__dirname, `home-${w}.png`) });
     t(`${w}x${h}: no console errors`, bad.length === 0, bad.join(' | ').slice(0, 300));

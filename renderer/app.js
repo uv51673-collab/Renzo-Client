@@ -32,7 +32,7 @@ const TABBED = {
     phase: 'Phase 5',
     tabs: [
       { id: 'skins', label: 'Skins', live: true, text: 'Import skin PNG files, preview them, and choose one per profile.' },
-      { id: 'capes', label: 'Capes', text: 'Import cape textures, preview them, and choose one per profile.' },
+      { id: 'capes', label: 'Capes', live: 'capes', text: 'Import cape textures, preview them, and choose one per profile.' },
     ],
   },
 };
@@ -681,6 +681,26 @@ function capePanel(cur, cape) {
     cape && cape.frames > 1 ? h('p', { class: 'footer-note center' }, 'In the game the first frame is shown for now. Seeing the animation inside Minecraft needs the Renzo mod update.') : null);
 }
 
+function capesView() {
+  const cur = currentProfile();
+  if (!cur) {
+    return h('div', { class: 'empty' }, h('span', { class: 'empty-ico' }, icon('capes')), h('b', {}, 'Create a profile first'),
+      h('p', {}, 'A cape belongs to a local profile.'), h('button', { class: 'btn primary', onclick: addProfile }, 'New profile'));
+  }
+  const cape = capeFor(cur);
+  const p3d = Player3D.build({ skin: skinFor(cur), model: cur.model, angle: state.capeAngle === undefined ? 180 : state.capeAngle, cape });
+  const wrap = h('div', { class: 'p3d-wrap big', tabindex: '0', role: 'img', 'aria-label': `3D preview of ${cur.name} from behind. Drag to rotate.` }, p3d.el, h('span', { class: 'plate wide' }));
+  const turn = (a) => { state.capeAngle = a; p3d.setAngle(a); };
+  let drag = null;
+  wrap.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, a: state.capeAngle === undefined ? 180 : state.capeAngle }; try { wrap.setPointerCapture(e.pointerId); } catch { /* re-rendered */ } });
+  wrap.addEventListener('pointermove', (e) => { if (drag) turn(drag.a + (e.clientX - drag.x) * 0.7); });
+  wrap.addEventListener('pointerup', () => { drag = null; });
+  wrap.addEventListener('pointercancel', () => { drag = null; });
+  return h('div', { class: 'panel preview' },
+    h('div', { class: 'preview-head' }, h('div', {}, h('h2', { class: 'h-flush' }, `${cur.name}'s cape`), h('small', { class: 'muted' }, cur.cape ? 'Cape set' : 'No cape yet'))),
+    wrap, capePanel(cur, cape));
+}
+
 function skinsView() {
   const cur = currentProfile();
   if (!cur) {
@@ -711,7 +731,7 @@ function skinsView() {
       h('button', { class: 'btn primary', onclick: () => importSkin(cur) }, cur.skin ? 'Replace skin' : 'Import skin (PNG)'),
       cur.skin ? h('button', { class: 'btn', onclick: () => act(window.frost.skins.remove(cur.id), 'Skin removed.') }, 'Remove skin') : null,
       h('div', { class: 'chips' }, modelChip('classic', 'Classic arms'), modelChip('slim', 'Slim arms'))),
-    capePanel(cur, cape),
+    h('p', { class: 'footer-note center' }, h('a', { href: '#skins', onclick: () => { state.tabs.skins = 'capes'; } }, 'Capes have their own tab.')),
     h('p', { class: 'footer-note center' }, 'Drag to rotate, or use the arrow keys. This preview shows only in Renzo Client. Showing the skin inside Minecraft needs a skin mod, planned for Phase 5.'),
   );
   return h('div', { class: 'skins-grid' }, list, preview);
@@ -896,7 +916,7 @@ function tabbedPage(id) {
       class: 'tab', role: 'tab', 'aria-selected': String(t.id === active.id),
       onclick: () => { state.tabs[id] = t.id; render(); },
     }, t.label))),
-    active.live === 'mr' ? mrContent(active.mrType) : active.live ? skinsView() : emptyState(item.icon, active.label, cfg.phase, active.text),
+    active.live === 'mr' ? mrContent(active.mrType) : active.live === 'capes' ? capesView() : active.live ? skinsView() : emptyState(item.icon, active.label, cfg.phase, active.text),
   );
 }
 
