@@ -597,9 +597,7 @@ function legacyHomePage() {
       h('div', { class: 'hero-ver' }, sel || 'Choose a version'),
       h('div', { class: 'tags' }, h('span', { class: 'tag' }, sel ? loaderLabel(sel) : 'Vanilla'), h('span', { class: `tag ${javaStatus().kind}` }, javaStatus().text)),
       h('div', { class: 'hero-row' },
-        h('a', { class: 'hero-prof', href: '#skins', title: 'Profiles and skins' }, icon('user'), prof ? `Playing as ${prof.name}` : 'No profile yet · add one'),
-        prof ? h('button', { class: 'hero-prof', title: prof.cape ? 'Replace the cape' : 'Import a cape (PNG)', onclick: () => importCape(prof) }, icon('capes'), prof.cape ? (prof.cape.frames > 1 ? `Cape · animated (${prof.cape.frames} frames)` : 'Cape · set') : 'Add a cape') : null,
-        prof && prof.cape ? h('button', { class: 'hero-prof', title: 'Remove the cape', onclick: () => act(window.frost.capes.remove(prof.id), 'Cape removed.') }, icon('close'), 'Remove') : null),
+        h('a', { class: 'hero-prof', href: '#skins', title: 'Profiles and skins' }, icon('user'), prof ? `Playing as ${prof.name}` : 'No profile yet · add one')),
     ),
     h('div', { class: 'chars' }, charSlot(l, 'left'), charSlot(c, 'center'), charSlot(r, 'right')),
     h('div', { class: 'launch' },
@@ -674,6 +672,7 @@ function capePanel(cur, cape) {
     ? h('div', { class: 'chips', role: 'group', 'aria-label': 'Animation speed' }, ...CAPE_SPEEDS.map(([label, ms]) => h('button', { class: 'chip', 'aria-pressed': String(cur.cape.ms === ms), onclick: () => act(window.frost.capes.setSpeed(cur.id, ms)) }, label)))
     : null;
   return h('div', { class: 'cape-panel', id: 'cape-panel' },
+    h('h3', { class: 'h-flush center' }, 'Cape'),
     h('div', { class: 'toolbar center' },
       h('button', { class: 'btn', onclick: () => importCape(cur) }, cur.cape ? 'Replace cape' : 'Import cape (PNG)'),
       cur.cape ? h('button', { class: 'btn', onclick: () => act(window.frost.capes.remove(cur.id), 'Cape removed.') }, 'Remove cape') : null,

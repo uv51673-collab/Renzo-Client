@@ -48,7 +48,7 @@ const mock = () => {
     t(`${w}x${h}: New and Settings are pinned at the bottom of the rail`, await p.evaluate(() => { const g = document.querySelector('#nav a[title="Settings"]').getBoundingClientRect(); const pl = document.querySelector('#nav [aria-label="New instance"]').getBoundingClientRect(); const r = document.getElementById('nav').getBoundingClientRect(); return pl.bottom <= g.top + 1 && r.bottom - g.bottom < 60; }));
     t(`${w}x${h}: account chip is in the title bar`, await p.evaluate(() => { const c = document.querySelector('#topbar #acct-tile'); return Boolean(c) && /Offline account/.test(c.textContent) && c.getBoundingClientRect().top < 50; }));
     const ov = await p.evaluate(() => { const pg = document.getElementById('page'); return document.documentElement.scrollWidth > innerWidth || pg.scrollWidth > pg.clientWidth; });
-    t(`${w}x${h}: Home has a cape button that calls the real capes.import`, await p.evaluate(async () => { const b = [...document.querySelectorAll('.hero-row button')].find((x) => /cape/i.test(x.textContent)); if (!b) return false; let called = 0; const orig = window.frost.capes; window.frost.capes = new Proxy(orig || {}, { get: (t, k) => k === 'import' ? () => { called++; return Promise.resolve({ ok: false, canceled: true }); } : (t && t[k]) }); b.click(); await new Promise((r) => setTimeout(r, 80)); return called === 1; }));
+    t(`${w}x${h}: Home no longer has cape buttons`, await p.$$eval('.hero-row button', (a) => a.filter((x) => /cape/i.test(x.textContent)).length) === 0);
     t(`${w}x${h}: no horizontal overflow`, !ov);
     t(`${w}x${h}: footer visible`, await p.$eval('.footbar', (f) => f.getBoundingClientRect().bottom <= innerHeight + 1));
     t(`${w}x${h}: icons rendered`, await p.$$eval('#nav svg, .acct-tile svg', (s) => s.every((x) => x.children.length >= 1)));
@@ -72,6 +72,8 @@ const mock = () => {
       }
       await p.evaluate(() => { location.hash = '#home'; }); await p.waitForTimeout(150);
       t('Home has an FPS Boost shortcut', await p.$$eval('.shortcuts a[href="#performance"]', (a) => a.length) === 1);
+      await p.evaluate(() => { location.hash = '#skins'; }); await p.waitForTimeout(250);
+      t('Skins page has the cape import in its second section', await p.$$eval('.skins-grid > .preview #cape-panel .btn', (a) => a.some((x) => /cape/i.test(x.textContent))));
       await p.evaluate(() => { location.hash = '#performance'; }); await p.waitForTimeout(300);
       const boostBtn = await p.$('.perf-boost .btn.primary');
       t('Performance page has an FPS Boost button', !!boostBtn);
