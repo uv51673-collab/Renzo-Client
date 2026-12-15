@@ -107,6 +107,8 @@ public final class RenzoTitleScreen extends TitleScreen {
         if (menuBtn != null) { menuBtn.visible = true; menuBtn.setX(mx0); menuBtn.setY(my0); menuBtn.setWidth(mw0); menuBtn.setHeight(mw0); menuBtn.setAlpha(0f); }
     }
 
+    private int colW0() { return bw[0]; }
+
     private boolean in(int i, int mx, int my) { return mx >= bx[i] && mx < bx[i] + bw[i] && my >= by[i] && my < by[i] + bh[i]; }
 
     private void frame(DrawContext ctx, int x, int y, int w, int h, int edge) {
@@ -124,8 +126,8 @@ public final class RenzoTitleScreen extends TitleScreen {
         float g = glow[gi];
         if (g > 0.02f) box(ctx, x - 1, y - 1, w + 2, h + 2, fa(lerp(0x00A78BFA, 0x45A78BFA, g), k));
         box(ctx, x, y + 1, w, h, fa(0x55000000, k));                                                    // soft shadow
-        box(ctx, x, y, w, h, fa(active ? lerp(0xCC4A2A9C, 0xEE8B5CF6, g) : 0x90181826, k));
-        frame(ctx, x, y, w, h, fa(active ? lerp(0xFF7C5CD6, VIOLET_LIGHT, g) : 0xFF2E2E40, k));
+        box(ctx, x, y, w, h, fa(active ? lerp(0xC8281660, 0xEE7C4DFF, g) : 0x90181826, k));
+        frame(ctx, x, y, w, h, fa(active ? lerp(0xFF5A3DB8, VIOLET_LIGHT, g) : 0xFF2E2E40, k));
         if (focus) frame(ctx, x + 1, y + 1, w - 2, h - 2, fa(0xFFFFFFFF, k));
         int col = active ? 0xFFFFFFFF : 0xFF7A7A90;
         Text lt = FrostLogo.ui(label); int tw = tr.getWidth(lt), iw = 9, gp = 6, cy = y + (h - 9) / 2;
@@ -135,29 +137,14 @@ public final class RenzoTitleScreen extends TitleScreen {
         ctx.drawText(tr, lt, sx + iw + gp, cy + 1, fa(col, k), true);
     }
 
-    /** The aurora picture, covering the screen, drawn as 3x4 tiles with a hair of overlap. It drifts very slowly (a few pixels, one cheap offset). */
-    private void background(DrawContext ctx, float tsec) {
-        ctx.fill(0, 0, width, height, 0xFF071329);
-        float zoom = 1.08f, s = Math.max(width / 768f, height / 432f) * zoom, ox = (width - 768 * s) / 2f, oy = (height - 432 * s) / 2f, ts = s * 1.012f;
-        ox += (float) Math.sin(tsec * 0.10) * 768 * s * 0.035f; oy += (float) Math.sin(tsec * 0.07 + 1.3) * 432 * s * 0.025f;   // stays inside the 8% zoom margin
-        TextRenderer tr = textRenderer;
-        for (int r = 0; r < 3; r++) for (int c = 0; c < 4; c++) {
-            Text t = FrostLogo.bgTile(r * 4 + c);
-            if (t == null) return;   // font missing: keep the plain navy
-            Gfx.push(ctx, ox + c * 192 * s, oy + r * 144 * s, ts);
-            ctx.drawText(tr, t, 0, 0, 0xFFFFFFFF, false);
-            Gfx.pop(ctx);
-        }
-    }
-
     @Override
     public void render(DrawContext ctx, int mx, int my, float delta) {
         long now = System.nanoTime(); float dt = Math.min(0.1f, (now - lastNs) / 1e9f); lastNs = now;
-        float k = Math.min(1f, (now - openedAt) / 220_000_000f), tsec = (now - openedAt) / 1e9f;
+        float k = Math.min(1f, (now - openedAt) / 220_000_000f);
         sync();
         TextRenderer tr = textRenderer;
-        background(ctx, tsec);
-        ctx.fill(0, 0, width, height, 0x38000A1E);                                                      // dark veil for readability
+        super.renderBackground(ctx, mx, my, delta);                                                    // Minecraft's own rotating 3D panorama (and its blur setting)
+        ctx.fill(0, 0, width, height, 0x30000A1E);                                                      // light dark veil for readability
         ctx.fillGradient(0, 0, width, height * 22 / 100, 0x70050A1C, 0x00000000);                       // vignette: darker top and bottom
         ctx.fillGradient(0, height * 11 / 20, width, height, 0x00000000, 0x90050A1C);
 
@@ -189,6 +176,14 @@ public final class RenzoTitleScreen extends TitleScreen {
         // Renzo menu (opens the client's own menu) next to Options
         boolean mo = mx >= mx0 && mx < mx0 + mw0 && my >= my0 && my < my0 + mw0, mf = menuBtn != null && menuBtn.isFocused();
         button(ctx, tr, 7, mx0, my0, mw0, mw0, "star", "", true, mo || mf, dt, k, mf);
+        // who is playing (display only, like the name chip in the reference)
+        String nm = MinecraftClient.getInstance().getSession().getUsername();
+        Text nt = FrostLogo.ui(nm); int nw = tr.getWidth(nt) + 22, nx = mx0 - 6 - nw;
+        if (nx > width / 2 + colW0() / 2 + 8) {
+            box(ctx, nx, my0, nw, mw0, fa(0xB0120C2A, k)); frame(ctx, nx, my0, nw, mw0, fa(0xFF3B2A7A, k));
+            box(ctx, nx + 6, my0 + (mw0 - 8) / 2, 8, 8, fa(0xFF8B5CF6, k));
+            ctx.drawText(tr, nt, nx + 18, my0 + (mw0 - 9) / 2 + 1, fa(TEXT, k), true);
+        }
         // Discord card
         boolean dHot = (mx >= dx && mx < dx + dw && my >= dy && my < dy + dh) || (discordBtn != null && discordBtn.isFocused());
         glow[6] += ((dHot ? 1f : 0f) - glow[6]) * Math.min(1f, dt * 14f);
