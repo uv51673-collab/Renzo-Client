@@ -5,6 +5,7 @@
 
 // Release notes shown in "What's new". Update this list when you publish a new version.
 const RENZO_NOTES = [
+  { version: '0.1.18', title: 'Renzo Client v0.1.18', text: 'Main menu: back to the snowy aurora background (the vanilla panorama is gone again); the new layout, purple buttons and logos stay.' },
   { version: '0.1.17', title: 'Renzo Client v0.1.17', text: 'Main menu: the Discord logo and the Renzo logo are now drawn in the right place (they were shifted up).' },
   { version: '0.1.16', title: 'Renzo Client v0.1.16', text: 'In-game main menu: the background is now Minecraft\'s real rotating 3D panorama (no picture), darker violet glass buttons, and your player name chip at the top right.' },
   { version: '0.1.15', title: 'Renzo Client v0.1.15', text: 'Main menu restyled like FASTCLIENT: purple buttons, clean Inter font, the Renzo logo and name on top without the Minecraft logo. Linux files are included again.' },

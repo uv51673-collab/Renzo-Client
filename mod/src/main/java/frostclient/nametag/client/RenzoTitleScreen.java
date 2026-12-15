@@ -137,14 +137,29 @@ public final class RenzoTitleScreen extends TitleScreen {
         ctx.drawText(tr, lt, sx + iw + gp, cy + 1, fa(col, k), true);
     }
 
+    /** The aurora picture, covering the screen, drawn as 3x4 tiles with a hair of overlap. It drifts very slowly (a few pixels, one cheap offset). */
+    private void background(DrawContext ctx, float tsec) {
+        ctx.fill(0, 0, width, height, 0xFF071329);
+        float zoom = 1.08f, s = Math.max(width / 768f, height / 432f) * zoom, ox = (width - 768 * s) / 2f, oy = (height - 432 * s) / 2f, ts = s * 1.012f;
+        ox += (float) Math.sin(tsec * 0.10) * 768 * s * 0.035f; oy += (float) Math.sin(tsec * 0.07 + 1.3) * 432 * s * 0.025f;   // stays inside the 8% zoom margin
+        TextRenderer tr = textRenderer;
+        for (int r = 0; r < 3; r++) for (int c = 0; c < 4; c++) {
+            Text t = FrostLogo.bgTile(r * 4 + c);
+            if (t == null) return;   // font missing: keep the plain navy
+            Gfx.push(ctx, ox + c * 192 * s, oy + r * 144 * s, ts);
+            ctx.drawText(tr, t, 0, 0, 0xFFFFFFFF, false);
+            Gfx.pop(ctx);
+        }
+    }
+
     @Override
     public void render(DrawContext ctx, int mx, int my, float delta) {
         long now = System.nanoTime(); float dt = Math.min(0.1f, (now - lastNs) / 1e9f); lastNs = now;
-        float k = Math.min(1f, (now - openedAt) / 220_000_000f);
+        float k = Math.min(1f, (now - openedAt) / 220_000_000f), tsec = (now - openedAt) / 1e9f;
         sync();
         TextRenderer tr = textRenderer;
-        super.renderBackground(ctx, mx, my, delta);                                                    // Minecraft's own rotating 3D panorama (and its blur setting)
-        ctx.fill(0, 0, width, height, 0x30000A1E);                                                      // light dark veil for readability
+        background(ctx, tsec);                                                                          // the snowy aurora picture
+        ctx.fill(0, 0, width, height, 0x38000A1E);                                                      // dark veil for readability
         ctx.fillGradient(0, 0, width, height * 22 / 100, 0x70050A1C, 0x00000000);                       // vignette: darker top and bottom
         ctx.fillGradient(0, height * 11 / 20, width, height, 0x00000000, 0x90050A1C);
 
