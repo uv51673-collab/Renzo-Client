@@ -154,7 +154,7 @@ public final class RenzoTitleScreen extends TitleScreen {
         int hy = 20;
         if (logo != null) {
             int lw = Math.round(tr.getWidth(logo) * ws);
-            Gfx.push(ctx, (width - lw) / 2f, hy, ws); ctx.drawText(tr, logo, 0, 0, fa(0xFFFFFFFF, k), false); Gfx.pop(ctx);
+            Gfx.push(ctx, (width - lw) / 2f, hy + 6 * ws, ws); ctx.drawText(tr, logo, 0, 0, fa(0xFFFFFFFF, k), false); Gfx.pop(ctx);   // logo glyph starts 6 px above the text line (ascent 13)
             hy += Math.round(20 * ws) + 3;
         }
         if (headerMode >= 1) {
@@ -193,7 +193,7 @@ public final class RenzoTitleScreen extends TitleScreen {
         frame(ctx, dx, dy, dw, dh, fa(lerp(0xFF2B3050, 0xFF7983F5, dg), k));
         ctx.fill(dx + 1, dy + 3, dx + 3, dy + dh - 3, fa(0xFF5865F2, k));                              // Discord blue edge
         Text dl = FrostLogo.discord();
-        if (dl != null) ctx.drawText(tr, dl, dx + 10, dy + (dh - 22) / 2, fa(0xFFFFFFFF, k), false);
+        if (dl != null) ctx.drawText(tr, dl, dx + 10, dy + dh / 2, fa(0xFFFFFFFF, k), false);          // the glyph sits 11 px above the text line (ascent 18, baseline 7), so +dh/2 centres it
         int tx = dx + 10 + 30 + 8, tyy = dy + dh / 2 - 9;
         ctx.drawText(tr, FrostLogo.ui("Join the "), tx, tyy, fa(TEXT, k), true);
         ctx.drawText(tr, FrostLogo.ui("Renzo Discord"), tx + tr.getWidth(FrostLogo.ui("Join the ")), tyy, fa(0xFFA5ADFF, k), true);
