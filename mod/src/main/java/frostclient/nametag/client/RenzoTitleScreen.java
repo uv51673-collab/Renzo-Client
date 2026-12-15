@@ -83,7 +83,7 @@ public final class RenzoTitleScreen extends TitleScreen {
         int cardH = Math.round(h * 1.3f);
         int total = 3 * h + 2 * gap + gap + cardH;
         int y = Math.max(Math.min(Math.round(height * 0.41f), qy - 6 - total), 70);
-        headerMode = y >= 112 ? 2 : y >= 78 ? 1 : 0;
+        headerMode = y >= 128 ? 2 : y >= 86 ? 1 : 0;
         bx[0] = cx; by[0] = y; bw[0] = colW; bh[0] = h; y += h + gap;
         bx[1] = cx; by[1] = y; bw[1] = colW; bh[1] = h; y += h + gap;
         int half = (colW - gap) / 2;
@@ -120,14 +120,14 @@ public final class RenzoTitleScreen extends TitleScreen {
         ctx.fill(x + 1, y, x + w - 1, y + h, fill); ctx.fill(x, y + 1, x + 1, y + h - 1, fill); ctx.fill(x + w - 1, y + 1, x + w, y + h - 1, fill);
     }
 
-    /** One button, FASTCLIENT style: compact, rounded, translucent and purple; brighter purple only while hovered or keyboard-focused. Inter font, icon left of the label. */
+    /** One button, FASTCLIENT style: compact, rounded, near-black glass; a purple border and glow only while hovered or keyboard-focused. Inter font, icon left of the label. */
     private void button(DrawContext ctx, TextRenderer tr, int gi, int x, int y, int w, int h, String icon, String label, boolean active, boolean hot, float dt, float k, boolean focus) {
         glow[gi] += ((hot ? 1f : 0f) - glow[gi]) * Math.min(1f, dt * 14f);
         float g = glow[gi];
-        if (g > 0.02f) box(ctx, x - 1, y - 1, w + 2, h + 2, fa(lerp(0x00A78BFA, 0x45A78BFA, g), k));
+        if (g > 0.02f) box(ctx, x - 1, y - 1, w + 2, h + 2, fa(lerp(0x008B5CF6, 0x508B5CF6, g), k));
         box(ctx, x, y + 1, w, h, fa(0x55000000, k));                                                    // soft shadow
-        box(ctx, x, y, w, h, fa(active ? lerp(0xC8281660, 0xEE7C4DFF, g) : 0x90181826, k));
-        frame(ctx, x, y, w, h, fa(active ? lerp(0xFF5A3DB8, VIOLET_LIGHT, g) : 0xFF2E2E40, k));
+        box(ctx, x, y, w, h, fa(active ? lerp(0xD00E0E11, 0xE81C1C24, g) : 0x90181826, k));
+        frame(ctx, x, y, w, h, fa(active ? lerp(0xFF2B2B34, VIOLET, g) : 0xFF2E2E40, k));
         if (focus) frame(ctx, x + 1, y + 1, w - 2, h - 2, fa(0xFFFFFFFF, k));
         int col = active ? 0xFFFFFFFF : 0xFF7A7A90;
         Text lt = FrostLogo.ui(label); int tw = tr.getWidth(lt), iw = 9, gp = 6, cy = y + (h - 9) / 2;
@@ -165,7 +165,7 @@ public final class RenzoTitleScreen extends TitleScreen {
 
         // header like the reference: the Renzo logo on top, the name in Inter under it (no card, no Minecraft logo)
         Text logo = FrostLogo.get(), title = FrostLogo.ui("RENZO CLIENT");
-        float ws = headerMode == 2 ? 2.2f : headerMode == 1 ? 1.5f : 1.2f;
+        float ws = headerMode == 2 ? 3.0f : headerMode == 1 ? 2.0f : 1.4f;
         int hy = 20;
         if (logo != null) {
             int lw = Math.round(tr.getWidth(logo) * ws);
@@ -195,7 +195,7 @@ public final class RenzoTitleScreen extends TitleScreen {
         String nm = MinecraftClient.getInstance().getSession().getUsername();
         Text nt = FrostLogo.ui(nm); int nw = tr.getWidth(nt) + 22, nx = mx0 - 6 - nw;
         if (nx > width / 2 + colW0() / 2 + 8) {
-            box(ctx, nx, my0, nw, mw0, fa(0xB0120C2A, k)); frame(ctx, nx, my0, nw, mw0, fa(0xFF3B2A7A, k));
+            box(ctx, nx, my0, nw, mw0, fa(0xD00E0E11, k)); frame(ctx, nx, my0, nw, mw0, fa(0xFF2B2B34, k));
             box(ctx, nx + 6, my0 + (mw0 - 8) / 2, 8, 8, fa(0xFF8B5CF6, k));
             ctx.drawText(tr, nt, nx + 18, my0 + (mw0 - 9) / 2 + 1, fa(TEXT, k), true);
         }
