@@ -83,7 +83,7 @@ public final class RenzoTitleScreen extends TitleScreen {
         int cardH = Math.round(h * 1.3f);
         int total = 3 * h + 2 * gap + gap + cardH;
         int y = Math.max(Math.min(Math.round(height * 0.41f), qy - 6 - total), 70);
-        headerMode = y >= 128 ? 2 : y >= 86 ? 1 : 0;
+        headerMode = y >= 108 ? 2 : y >= 76 ? 1 : 0;
         bx[0] = cx; by[0] = y; bw[0] = colW; bh[0] = h; y += h + gap;
         bx[1] = cx; by[1] = y; bw[1] = colW; bh[1] = h; y += h + gap;
         int half = (colW - gap) / 2;
@@ -166,7 +166,8 @@ public final class RenzoTitleScreen extends TitleScreen {
         // header like the reference: the Renzo logo on top, the name in Inter under it (no card, no Minecraft logo)
         Text logo = FrostLogo.get(), title = FrostLogo.ui("RENZO CLIENT");
         float ws = headerMode == 2 ? 3.0f : headerMode == 1 ? 2.0f : 1.4f;
-        int hy = 20;
+        int blockH = Math.round(20 * ws) + 3 + (headerMode == 2 ? 13 + 12 : headerMode == 1 ? 13 : 0);
+        int hy = Math.max(6, by[0] - 12 - blockH);                                                        // logo + name hug the buttons, centred over them
         if (logo != null) {
             int lw = Math.round(tr.getWidth(logo) * ws);
             Gfx.push(ctx, (width - lw) / 2f, hy + 6 * ws, ws); ctx.drawText(tr, logo, 0, 0, fa(0xFFFFFFFF, k), false); Gfx.pop(ctx);   // logo glyph starts 6 px above the text line (ascent 13)
@@ -209,9 +210,8 @@ public final class RenzoTitleScreen extends TitleScreen {
         ctx.fill(dx + 1, dy + 3, dx + 3, dy + dh - 3, fa(0xFF5865F2, k));                              // Discord blue edge
         Text dl = FrostLogo.discord();
         if (dl != null) ctx.drawText(tr, dl, dx + 10, dy + dh / 2, fa(0xFFFFFFFF, k), false);          // the glyph sits 11 px above the text line (ascent 18, baseline 7), so +dh/2 centres it
-        int tx = dx + 10 + 30 + 8, tyy = dy + dh / 2 - 9;
-        ctx.drawText(tr, FrostLogo.ui("Join the "), tx, tyy, fa(TEXT, k), true);
-        ctx.drawText(tr, FrostLogo.ui("Renzo Discord"), tx + tr.getWidth(FrostLogo.ui("Join the ")), tyy, fa(0xFFA5ADFF, k), true);
+        int tx = dx + 10 + 30 + 8, tyy = dy + (dh - 19) / 2;
+        ctx.drawText(tr, FrostLogo.ui("Join the Renzo Discord"), tx, tyy, fa(0xFFFFFFFF, k), true);
         ctx.drawText(tr, FrostLogo.ui("Updates and help"), tx, tyy + 10, fa(dHot ? TEXT : MUTED, k), false);
 
         // footer: both texts keep the same 10 px edge padding; the left one is dropped if the window is too narrow for both
