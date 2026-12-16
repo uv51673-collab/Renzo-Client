@@ -41,13 +41,24 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
+          java-version: 25
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
           java-version: 21
+      - name: Gradle 9.9 for Minecraft 26.x
+        shell: bash
+        run: |
+          D="$RUNNER_TEMP/gradle99"; mkdir -p "$D"
+          if curl -fsSL https://services.gradle.org/distributions/gradle-9.9.0-bin.zip -o "$D/g.zip" && python -c "import zipfile,sys; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" "$D/g.zip" "$D"; then
+            chmod +x "$D/gradle-9.9.0/bin/gradle"; echo "GRADLE26=$D/gradle-9.9.0/bin/gradle" >> "$GITHUB_ENV"
+          else echo "::warning::Gradle 9.9 download failed; the 26.x mod will be skipped"; fi
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 9.2.0
       - name: Build the Renzo mod for each Minecraft version and bundle the jars into the launcher
         shell: bash
-        run: bash tools/build-mods.sh 1.21.11 1.21.10 1.21.9 1.21.8 1.21.7 1.21.6 1.21.5 1.21.4 1.21.3 1.21.2 1.21.1 1.21
+        run: bash tools/build-mods.sh 1.21.11 1.21.10 1.21.9 1.21.8 1.21.7 1.21.6 1.21.5 1.21.4 1.21.3 1.21.2 1.21.1 1.21 26.1.2 26.1.1 26.1
       - name: Unit tests (Linux only; tests use POSIX paths)
         if: runner.os == 'Linux'
         run: npm test

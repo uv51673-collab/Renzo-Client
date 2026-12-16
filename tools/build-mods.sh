@@ -19,10 +19,18 @@ for MC in "$@"; do
     FAPI="$(curl -fsSL https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml | grep -o "<version>[^<]*+$MC</version>" | tail -1 | sed 's/<[^>]*>//g')"
   fi
   echo "yarn=$YARN loader=$LOADER fabric-api=$FAPI"
-  if [ -n "$YARN" ] && [ -n "$FAPI" ] && gradle -p mod clean build --no-daemon -Pminecraft_version="$MC" -Pyarn_mappings="$YARN" -Ploader_version="$LOADER" -Pfabric_version="$FAPI" -Pmc_dep="$MC"; then ok=1; fi
+  case "$MC" in
+    26.*|2[7-9].*)
+      # Minecraft 26+ has no obfuscation and no Yarn: separate source tree (mod26/, Mojang names), Java 25, newer Gradle.
+      JAR_DIR=mod26
+      if [ -n "$FAPI" ] && [ -x "${GRADLE26:-/nonexistent}" ] && JAVA_HOME="${JAVA_HOME_25_X64:-$JAVA_HOME}" "$GRADLE26" -p mod26 clean build --no-daemon -Pminecraft_version="$MC" -Ploader_version="$LOADER" -Pfabric_version="$FAPI" -Pmc_dep="$MC"; then ok=1; fi ;;
+    *)
+      JAR_DIR=mod
+      if [ -n "$YARN" ] && [ -n "$FAPI" ] && gradle -p mod clean build --no-daemon -Pminecraft_version="$MC" -Pyarn_mappings="$YARN" -Ploader_version="$LOADER" -Pfabric_version="$FAPI" -Pmc_dep="$MC"; then ok=1; fi ;;
+  esac
   echo "::endgroup::"
   if [ "$ok" = 1 ]; then
-    JAR="$(ls mod/build/libs/frost-nametag-*.jar | grep -v -e '-sources' -e '-dev' | head -n1)"
+    JAR="$(ls $JAR_DIR/build/libs/frost-nametag-*.jar | grep -v -e '-sources' -e '-dev' | head -n1)"
     OUT="mod/out/frost-nametag-$MODV+mc$MC.jar"
     cp "$JAR" "$OUT"
     python tools/bundle-frost-mod.py "$OUT" --mc "$MC" $reset || exit 1
