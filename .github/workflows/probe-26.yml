@@ -23,7 +23,10 @@ jobs:
       - name: javap
         if: always() && inputs.javap != ''
         run: |
-          JAR=$(find ~/.gradle/caches/fabric-loom -name "minecraft*.jar" -size +5M 2>/dev/null | grep -v sources | head -3)
-          echo "jars: $JAR"
-          for J in $JAR; do for C in ${{ inputs.javap }}; do echo "### $C in $J"; javap -public -cp "$J" "$C" 2>&1 | head -150; done; done
-          FJ=$(find ~/.gradle -name "fabric-api-base*.jar" | head -1)
+          JARS=""
+          for J in $(find ~/.gradle ~/work -name "*.jar" -size +3M 2>/dev/null); do
+            unzip -l "$J" 2>/dev/null | grep -q "net/minecraft/client/gui/GuiGraphicsExtractor.class" && JARS="$JARS $J"
+          done
+          echo "jars: $JARS"
+          J=$(echo $JARS | cut -d' ' -f1)
+          for C in ${{ inputs.javap }}; do echo "### $C"; javap -public -cp "$J" "$C" 2>&1 | head -200; done
