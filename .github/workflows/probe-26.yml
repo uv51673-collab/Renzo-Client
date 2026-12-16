@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       mc: { description: Minecraft version, default: "26.1.2" }
+      javap: { description: "Classes to list with javap (space separated)", default: "" }
       fapi: { description: Fabric API version, default: "0.155.5+26.1.2" }
 permissions:
   contents: read
@@ -19,3 +20,10 @@ jobs:
       - name: Build mod26
         working-directory: mod26
         run: gradle clean build --no-daemon -Pminecraft_version=${{ inputs.mc }} -Pfabric_version=${{ inputs.fapi }} -Pmc_dep=${{ inputs.mc }} 2>&1 | grep -v "^$" | head -150
+      - name: javap
+        if: always() && inputs.javap != ''
+        run: |
+          JAR=$(find ~/.gradle/caches/fabric-loom -name "minecraft*.jar" -size +5M 2>/dev/null | grep -v sources | head -3)
+          echo "jars: $JAR"
+          for J in $JAR; do for C in ${{ inputs.javap }}; do echo "### $C in $J"; javap -public -cp "$J" "$C" 2>&1 | head -150; done; done
+          FJ=$(find ~/.gradle -name "fabric-api-base*.jar" | head -1)
