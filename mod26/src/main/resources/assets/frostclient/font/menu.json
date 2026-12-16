@@ -1,0 +1,11 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "frostclient:font/frost_logo_menu.png",
+      "ascent": 13,
+      "height": 20,
+      "chars": [""]
+    }
+  ]
+}

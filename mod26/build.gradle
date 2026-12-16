@@ -1,0 +1,27 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.20-SNAPSHOT'
+}
+
+version = project.mod_version
+// The jar only loads on the exact Minecraft version it was compiled for (CI passes -Pminecraft_version=... for each one).
+ext.mcDep = project.hasProperty('mc_dep') ? project.property('mc_dep') : project.minecraft_version
+group = 'frostclient'
+base { archivesName = 'frost-nametag' }
+
+repositories { }
+
+// Minecraft 26.x is not obfuscated: no mappings line, and plain "implementation" instead of "modImplementation".
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+}
+
+processResources {
+    inputs.property 'version', project.version
+    inputs.property 'mcdep', mcDep
+    filesMatching('fabric.mod.json') { expand 'version': project.version, 'mcdep': mcDep }
+}
+
+tasks.withType(JavaCompile).configureEach { it.options.release = 25 }
+java { sourceCompatibility = JavaVersion.VERSION_25; targetCompatibility = JavaVersion.VERSION_25 }

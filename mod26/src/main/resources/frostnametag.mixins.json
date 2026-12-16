@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "frostclient.nametag.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "EntityMixin",
+    "PlayerEntityMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

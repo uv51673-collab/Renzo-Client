@@ -1,0 +1,11 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "frostclient:font/discord.png",
+      "ascent": 18,
+      "height": 22,
+      "chars": [""]
+    }
+  ]
+}
