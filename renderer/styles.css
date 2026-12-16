@@ -319,7 +319,7 @@ select.input { min-width: 160px; }
 @media (prefers-reduced-motion: no-preference) {
   .mr-card, .tile, .card, .recent, .top-row, .cz-finding, .mr-row { transition: transform .12s, border-color .12s, background-color .12s; }
   .mr-card:hover, .tile:hover, .card:hover { transform: translateY(-2px); border-color: var(--line-2); }
-  .page > * { animation: pagein .16s ease-out; }
+  .page.enter > * { animation: pagein .16s ease-out; }
   @keyframes pagein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
   .skeleton, .skeleton-card { animation: pulse 1.3s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity: .55; } }

@@ -981,6 +981,7 @@ function render() {
   const page = document.getElementById('page');
   const view = id === 'home' ? homePage() : id === 'versions' ? versionsPage() : id === 'about' ? aboutPage() : id === 'settings' ? settingsPage() : id === 'instances' ? instancesPage() : id === 'crash' ? crashPage() : id === 'servers' ? serversPage() : id === 'performance' ? performancePage() : id === 'accounts' ? accountsPage() : TABBED[id] ? tabbedPage(id) : notReadyPage(id);
   const scroll = lastPage === id ? page.scrollTop : 0;
+  page.classList.toggle('enter', lastPage !== id);   // the fade-in plays only when you change page, not on every refresh
   page.replaceChildren(view);
   page.scrollTop = scroll;
   lastPage = id;
