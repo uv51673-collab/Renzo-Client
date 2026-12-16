@@ -64,7 +64,7 @@ public class FrostMenuMod implements ClientModInitializer {
                 if (client.screen == null && client.player != null && client.level != null) {
                     int n = FrostConfig.get().waypoints.size() + 1;
                     String name = add(client, "WP" + n);
-                    client.player.displayClientMessage(Component.literal("Waypoint added: " + name), true);
+                    client.player.sendOverlayMessage(Component.literal("Waypoint added: " + name));
                     Stats.notify("Waypoint added: " + name);
                 }
             }
@@ -81,7 +81,7 @@ public class FrostMenuMod implements ClientModInitializer {
 
         // Custom crosshair: replaces the vanilla one only while the Crosshair module is on
         HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, original -> (ctx, tickCounter) -> {
-            if (!FrostCrosshair.draw(ctx, Minecraft.getInstance())) original.render(ctx, tickCounter);
+            if (!FrostCrosshair.draw(ctx, Minecraft.getInstance())) original.extractRenderState(ctx, tickCounter);
         });
 
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {

@@ -217,7 +217,7 @@ public final class RenzoPauseScreen extends PauseScreen {
     }
 
     @Override public void extractBackground(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
-        super.renderBackground(ctx, mouseX, mouseY, delta);   // the world, softly blurred and darkened by Minecraft itself
+        super.extractBackground(ctx, mouseX, mouseY, delta);   // the world, softly blurred and darkened by Minecraft itself
     }
 
     @Override

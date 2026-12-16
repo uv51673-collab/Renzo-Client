@@ -274,7 +274,7 @@ public final class FrostHud {
         for (EquipmentSlot slot : ARMOR_SLOTS) {
             ItemStack s = mc.player.getItemBySlot(slot);
             if (!s.isEmpty()) {
-                ctx.renderItem(s, 0, y);
+                ctx.item(s, 0, y);
                 if (armorPct && s.isDamageableItem() && s.getMaxDamage() > 0) {
                     int pct = clamp((s.getMaxDamage() - s.getDamageValue()) * 100 / s.getMaxDamage(), 0, 100);
                     String t = PCT[pct]; if (t == null) t = PCT[pct] = pct + "%";
@@ -287,7 +287,7 @@ public final class FrostHud {
 
     private static void held(GuiGraphicsExtractor ctx, Minecraft mc, Font tr, int i, int a) {
         ItemStack s = mc.player.getMainHandItem();
-        if (!s.isEmpty()) ctx.renderItem(s, 0, 1);
+        if (!s.isEmpty()) ctx.item(s, 0, 1);
         ctx.text(tr, src[i].n == 0 ? mod[i].name : src[i].l[0], 20, 5, Gfx.a(WHITE, a), true);
     }
 

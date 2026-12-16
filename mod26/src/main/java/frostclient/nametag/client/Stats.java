@@ -174,10 +174,10 @@ public final class Stats {
             src("clock").one(LocalTime.now().format(h24 ? (s ? F24S : F24) : (s ? F12S : F12)));
         }
         if (is("worldtime")) {
-            long t = mc.level.getDayTime() % 24000L, hr = (t / 1000L + 6L) % 24L, mn = (t % 1000L) * 60L / 1000L;
+            long t = mc.level.getDefaultClockTime() % 24000L, hr = (t / 1000L + 6L) % 24L, mn = (t % 1000L) * 60L / 1000L;
             src("worldtime").one("World " + (hr < 10 ? "0" : "") + hr + ":" + (mn < 10 ? "0" : "") + mn);
         }
-        if (is("day")) src("day").one("Day " + (mc.level.getDayTime() / 24000L + 1L));
+        if (is("day")) src("day").one("Day " + (mc.level.getDefaultClockTime() / 24000L + 1L));
         if (is("weather")) src("weather").one(mc.level.isThundering() ? "Weather: Thunder" : mc.level.isRaining() ? "Weather: Rain" : "Weather: Clear");
         if (is("light")) src("light").one("Light " + mc.level.getMaxLocalRawBrightness(mc.player.blockPosition()));
         if (is("difficulty")) src("difficulty").one("Difficulty: " + pretty(mc.level.getDifficulty().name()));
