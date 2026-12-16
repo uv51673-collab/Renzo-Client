@@ -90,6 +90,7 @@ class FakeClient extends EventEmitter {
   equal(gameActivity.details, 'Playing Minecraft');
   equal(gameActivity.state, 'On Minecraft 1.21.1');
   equal(gameActivity.largeImageKey, 'frost_logo');
+  equal(gameActivity.smallImageKey, 'minecraft', 'Minecraft logo badge while the game runs');
   equal(gameActivity.startTimestamp, startedAt);
 
   connected.failActivity = true;

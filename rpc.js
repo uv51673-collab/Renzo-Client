@@ -104,7 +104,7 @@ function createPresence(options = {}) {
       if (where && where.mode === 'single') {
         return { ...base, details: 'Playing Singleplayer', state: `On Minecraft ${current.version}${who}`, largeImageKey: LOGO_KEY, largeImageText: CLIENT_NAME, smallImageKey: MC_KEY, smallImageText: `Minecraft ${current.version}` };
       }
-      return { ...base, details: where && where.mode === 'menu' ? 'In the main menu' : 'Playing Minecraft', state: `On Minecraft ${current.version}${who}` };
+      return { ...base, details: where && where.mode === 'menu' ? 'In the main menu' : 'Playing Minecraft', state: `On Minecraft ${current.version}${who}`, smallImageKey: MC_KEY, smallImageText: `Minecraft ${current.version}` };
     }
     return {
       ...activity,
