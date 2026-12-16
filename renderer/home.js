@@ -5,6 +5,7 @@
 
 // Release notes shown in "What's new". Update this list when you publish a new version.
 const RENZO_NOTES = [
+  { version: '0.1.21', title: 'Renzo Client v0.1.21', text: 'FPS graph on the Performance page: the Renzo mod records your real average FPS every 10 seconds of play, and the launcher draws it with a marker for FPS Boost and the before and after averages.' },
   { version: '0.1.20', title: 'Renzo Client v0.1.20', text: 'Main menu: the Renzo logo and name now sit right above the buttons (like the reference), and the Discord card text is one clean line.' },
   { version: '0.1.19', title: 'Renzo Client v0.1.19', text: 'Main menu: black glass buttons (purple border only on hover) and a bigger Renzo logo.' },
   { version: '0.1.18', title: 'Renzo Client v0.1.18', text: 'Main menu: back to the snowy aurora background (the vanilla panorama is gone again); the new layout, purple buttons and logos stay.' },

@@ -1,6 +1,7 @@
 'use strict';
 // IPC glue for the Performance page: validates what the window sends, finds the right instance, refuses while the game runs.
 const path = require('path');
+const fs = require('fs');
 const perf = require('./performance');
 const { checkId } = require('./install');
 
@@ -39,7 +40,29 @@ function register(d) {
   }));
 
   ipcMain.handle('perf:preview', (_e, o) => call(async () => ({ preview: await perf.preview(instance(o), profile(o)) })));
-  ipcMain.handle('perf:apply', (_e, o) => call(async () => { closed(); return { result: await perf.apply(instance(o), profile(o)) }; }));
+  ipcMain.handle('perf:apply', (_e, o) => call(async () => {
+    closed();
+    const dir = instance(o), res = await perf.apply(dir, profile(o));
+    if (o.profile === 'performance') {   // remember when FPS Boost was applied, so the graph can show before and after
+      try { fs.mkdirSync(path.join(dir, 'renzo'), { recursive: true }); fs.writeFileSync(path.join(dir, 'renzo', 'boost.json'), JSON.stringify({ at: Math.floor(Date.now() / 1000) })); } catch { /* the graph just has no marker */ }
+    }
+    return { result: res };
+  }));
+  // The FPS graph: only real numbers written by the Renzo mod while playing (renzo/fps.csv); nothing is estimated.
+  ipcMain.handle('perf:fps', (_e, o) => call(async () => {
+    const dir = instance(o, { needInstalled: false });
+    const points = [];
+    try {
+      const lines = fs.readFileSync(path.join(dir, 'renzo', 'fps.csv'), 'utf8').split('\n');
+      for (const ln of lines.slice(-600)) {
+        const [t, a, m] = ln.split(',').map(Number);
+        if (Number.isFinite(t) && Number.isFinite(a) && a > 0 && a < 2000) points.push({ t, avg: a, low: Number.isFinite(m) ? m : a });
+      }
+    } catch { /* no file yet */ }
+    let boostAt = null;
+    try { const b = JSON.parse(fs.readFileSync(path.join(dir, 'renzo', 'boost.json'), 'utf8')); if (Number.isFinite(b.at)) boostAt = b.at; } catch { /* never boosted */ }
+    return { points, boostAt };
+  }));
   ipcMain.handle('perf:undo', (_e, o) => call(async () => { closed(); return { result: await perf.undo(instance(o)) }; }));
 }
 

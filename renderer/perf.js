@@ -2,7 +2,7 @@
 // for the selected version. No FPS numbers are promised: results depend on the PC, the world and the other mods.
 'use strict';
 
-const perfUi = { profile: 'lowend', preview: null, previewKey: '', previewLoading: false, sys: null, mods: null, modsKey: '', modsLoading: false, modsError: null, profiles: null, selected: new Set(), busy: false };
+const perfUi = { profile: 'lowend', preview: null, previewKey: '', previewLoading: false, sys: null, fps: null, fpsKey: '', mods: null, modsKey: '', modsLoading: false, modsError: null, profiles: null, selected: new Set(), busy: false };
 const PERF_PROFILES = [['lowend', 'Low-End PC', 'Bigger savings for an old PC. Looks simpler.'], ['balanced', 'Balanced', 'A small saving, the game still looks normal.'], ['performance', 'Performance Focus', 'Lowest costs, VSync off. Looks plain, may tear.']];
 
 const perfKey = () => { const mc = store.selectedVersion; return mc ? `${mc}|${loaderFor(mc)}` : ''; };
@@ -54,6 +54,58 @@ async function perfReview() {
 }
 
 // One click: cheapest safe settings (Performance Focus, backed up, undoable) + every available speed-up mod ready to review.
+// ---- FPS graph: real numbers only (the Renzo mod writes renzo/fps.csv while you play) ----
+async function perfLoadFps() {
+  const mc = store.selectedVersion; if (!mc) return;
+  perfUi.fpsKey = mc;
+  const r = await window.frost.performance.fps({ mc, loader: loaderFor(mc) });
+  perfUi.fps = r.ok ? { points: r.points, boostAt: r.boostAt } : { points: [], boostAt: null, error: r.error };
+  render();
+}
+function fpsStats(points, boostAt) {
+  const avg = (a) => (a.length ? Math.round(a.reduce((s, p) => s + p.avg, 0) / a.length) : null);
+  const before = boostAt ? points.filter((p) => p.t < boostAt) : points, after = boostAt ? points.filter((p) => p.t >= boostAt) : [];
+  const b = avg(before), a = avg(after);
+  return { before: b, after: a, pct: b && a ? Math.round(((a - b) / b) * 100) : null, nBefore: before.length, nAfter: after.length };
+}
+function fpsGraph(points, boostAt) {
+  const W = 640, H = 200, L = 40, R = 10, T = 12, B = 22, ns = 'http://www.w3.org/2000/svg';
+  const mk = (n, at) => { const e = document.createElementNS(ns, n); for (const k of Object.keys(at || {})) e.setAttribute(k, String(at[k])); return e; };
+  const svg = mk('svg', { viewBox: `0 0 ${W} ${H}`, class: 'fps-svg', role: 'img', 'aria-label': 'FPS over time' });
+  const t0 = points[0].t, t1 = Math.max(points[points.length - 1].t, t0 + 1);
+  const top = Math.max(30, Math.ceil(Math.max(...points.map((p) => p.avg)) / 20) * 20);
+  const X = (t) => L + ((t - t0) / (t1 - t0)) * (W - L - R), Y = (v) => T + (1 - v / top) * (H - T - B);
+  for (let i = 0; i <= 4; i++) {
+    const v = (top / 4) * i;
+    svg.appendChild(mk('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: 'fps-grid' }));
+    const tx = mk('text', { x: L - 6, y: Y(v) + 4, class: 'fps-ax', 'text-anchor': 'end' }); tx.textContent = String(Math.round(v)); svg.appendChild(tx);
+  }
+  svg.appendChild(mk('path', { d: points.map((p, i) => `${i ? 'L' : 'M'}${X(p.t).toFixed(1)},${Y(p.avg).toFixed(1)}`).join(' '), class: 'fps-line', fill: 'none' }));
+  if (boostAt && boostAt > t0 && boostAt < t1) {
+    svg.appendChild(mk('line', { x1: X(boostAt), x2: X(boostAt), y1: T, y2: H - B, class: 'fps-mark' }));
+    const m = mk('text', { x: X(boostAt) + 4, y: T + 10, class: 'fps-ax' }); m.textContent = 'FPS Boost'; svg.appendChild(m);
+  }
+  return svg;
+}
+function perfFpsCard() {
+  const f = perfUi.fps;
+  if (!f) return h('div', { class: 'panel fps-card' }, h('h2', {}, 'FPS graph'), h('p', { class: 'muted' }, 'Loading…'));
+  if (f.points.length < 2) {
+    return h('div', { class: 'panel fps-card' }, h('h2', {}, 'FPS graph'),
+      h('p', { class: 'muted' }, 'No numbers yet. Play in a world for about a minute with the Renzo mod (Fabric) and the graph fills itself. It shows the average FPS of every 10 seconds, only real play (no menus, not the first 20 seconds after joining).'));
+  }
+  const st = fpsStats(f.points, f.boostAt);
+  const stat = (label, v) => h('div', { class: 'fps-stat' }, h('b', {}, v === null ? '–' : `${v} FPS`), h('small', { class: 'muted' }, label));
+  return h('div', { class: 'panel fps-card' },
+    h('h2', {}, 'FPS graph'),
+    fpsGraph(f.points, f.boostAt),
+    h('div', { class: 'fps-stats' }, stat(f.boostAt ? `Before FPS Boost (${st.nBefore} samples)` : `Average (${st.nBefore} samples)`, st.before),
+      f.boostAt ? stat(`After FPS Boost (${st.nAfter} samples)`, st.after) : null,
+      st.pct !== null ? h('div', { class: 'fps-stat' }, h('b', {}, `${st.pct > 0 ? '+' : ''}${st.pct}%`), h('small', { class: 'muted' }, 'change')) : null),
+    h('small', { class: 'muted' }, 'Every point is a real 10-second average from your game. Where you stand in the world changes FPS a lot, so compare the same place. No number is guaranteed.'),
+    h('button', { class: 'btn', onclick: perfLoadFps }, 'Refresh'));
+}
+
 async function perfLoadSys() { perfUi.sys = { supported: false, enabled: false }; const r = await window.frost.sys.info(); perfUi.sys = r.ok ? r : { supported: false, enabled: false }; render(); }
 async function perfSysToggle(on) { const r = await window.frost.settings.set({ sysBoost: on }); if (r.ok) { perfUi.sys.enabled = on; toast(on ? 'Turned on: the High performance power plan and the strong GPU are used while Minecraft runs.' : 'Turned off.'); } else toast(r.error); render(); }
 async function perfSysUndo() { const r = await window.frost.sys.undo(); toast(r.ok ? 'Windows settings are back as they were.' : 'Could not undo.'); perfLoadSys(); }
@@ -163,10 +215,12 @@ function performancePage() {
   const ready = state.installed[ik(mc)] === true;
   if (ready && perfUi.previewKey !== `${perfKey()}|${perfUi.profile}` && !perfUi.previewLoading) setTimeout(perfLoadPreview, 0);
   if (perfUi.modsKey !== mc && !perfUi.modsLoading) setTimeout(perfLoadMods, 0);
+  if (perfUi.fpsKey !== mc) setTimeout(perfLoadFps, 0);
   if (!perfUi.sys) { perfUi.sys = { supported: false, enabled: false, loading: true }; setTimeout(perfLoadSys, 0); }
   return h('div', {}, ...head,
     h('div', { class: 'mr-target' }, `For: Minecraft ${mc} · ${loaderLabel(mc)}`),
     perfBoostCard(ready),
+    perfFpsCard(),
     h('div', { class: 'settings-grid' }, perfSettingsPanel(ready), perfModsPanel()),
     h('div', { class: 'panel' }, h('h2', {}, '3. Things only you can do'),
       h('ul', { class: 'plan-list' },

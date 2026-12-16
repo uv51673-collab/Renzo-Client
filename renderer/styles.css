@@ -476,3 +476,15 @@ code { background: var(--panel-3); border: 1px solid var(--line-2); border-radiu
 .perf-sys { flex-basis: 100%; display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; align-items: flex-start; }
 .perf-sys-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .perf-boost .perf-sys .btn { padding: 6px 14px; font-weight: 600; }
+
+.fps-card { margin-bottom: 14px; display: grid; gap: 10px; }
+.fps-svg { width: 100%; height: auto; max-height: 220px; }
+.fps-grid { stroke: rgba(255,255,255,.08); stroke-width: 1; }
+.fps-ax { fill: var(--muted, #9fb0c8); font-size: 10px; }
+.fps-line { stroke: var(--ice); stroke-width: 2; stroke-linejoin: round; }
+.fps-mark { stroke: #a78bfa; stroke-width: 1.5; stroke-dasharray: 4 3; }
+.fps-stats { display: flex; gap: 24px; flex-wrap: wrap; }
+.fps-stat { display: grid; }
+.fps-stat b { font-size: 20px; }
+.perf-sys label.perf-sys-row { flex-wrap: nowrap; align-items: flex-start; } .perf-sys label.perf-sys-row input { margin-top: 4px; }
+.fps-card .btn { justify-self: start; }

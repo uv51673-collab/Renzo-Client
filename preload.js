@@ -26,6 +26,7 @@ contextBridge.exposeInMainWorld('frost', {
     preview: call('perf:preview'),
     apply: call('perf:apply'),
     undo: call('perf:undo'),
+    fps: call('perf:fps'),
   },
   servers: {
     list: call('servers:list'),
