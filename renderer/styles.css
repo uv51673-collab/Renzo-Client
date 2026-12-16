@@ -488,3 +488,8 @@ code { background: var(--panel-3); border: 1px solid var(--line-2); border-radiu
 .fps-stat b { font-size: 20px; }
 .perf-sys label.perf-sys-row { flex-wrap: nowrap; align-items: flex-start; } .perf-sys label.perf-sys-row input { margin-top: 4px; }
 .fps-card .btn { justify-self: start; }
+
+/* Smoothness: long lists only paint what is on screen, scrolling does not bounce the whole window, and the page keeps its own layer. */
+.list .row { content-visibility: auto; contain-intrinsic-size: auto 46px; }
+.page, .list { overscroll-behavior: contain; }
+.page { will-change: scroll-position; }

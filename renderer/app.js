@@ -987,6 +987,15 @@ function render() {
   lastPage = id;
 }
 
+// Several things finish at about the same time (startup loads, game status). Drawing once per frame instead of once per event
+// removes the repeated redraw flicker; code that needs the page drawn right now still calls render() directly.
+let renderQueued = false;
+function renderSoon() {
+  if (renderQueued) return;
+  renderQueued = true;
+  requestAnimationFrame(() => { renderQueued = false; render(); });
+}
+
 function renderKeepFocus() {
   const pos = document.activeElement && document.activeElement.selectionStart;
   render();
@@ -999,7 +1008,7 @@ window.addEventListener('hashchange', () => {
   if (currentId() === 'versions' && !state.manifest && !state.loadingManifest) loadManifest(false);
 });
 
-window.frost.game.onStatus((st) => { state.game = st; render(); });
+window.frost.game.onStatus((st) => { state.game = st; renderSoon(); });
 
 window.frost.install.onProgress((d) => {
   const i = state.install;
@@ -1015,13 +1024,13 @@ window.frost.install.onProgress((d) => {
   state.info = info && info.version ? info : { name: 'Renzo Client', version: '?', platform: '?', arch: '', electron: '?', totalMemMB: 0, dataDir: '' };
   applyDb(await window.frost.profiles.list());
   render();
-  loadSkins().then(render);
-  loadSettings().then(render);
+  loadSkins().then(renderSoon);
+  loadSettings().then(renderSoon);
   detectJava(false);
   refreshJavaNeed();
   refreshInstalled(store.selectedVersion);
   fetchFabricInfo(store.selectedVersion);
-  window.frost.game.state().then((st) => { if (st && st.state) { state.game = st; render(); } });
+  window.frost.game.state().then((st) => { if (st && st.state) { state.game = st; renderSoon(); } });
   if (currentId() === 'versions') loadManifest(false);
   else prefetchManifest(false);
 })();
