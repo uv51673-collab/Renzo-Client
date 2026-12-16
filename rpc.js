@@ -95,14 +95,14 @@ function createPresence(options = {}) {
           ...base,
           details: `Playing on ${where.address}`,
           state: `${who}Minecraft ${current.version}`,
-          largeImageKey: icon || MC_KEY,
-          largeImageText: where.address,
-          smallImageKey: LOGO_KEY,
-          smallImageText: CLIENT_NAME,
+          largeImageKey: LOGO_KEY,
+          largeImageText: CLIENT_NAME,
+          smallImageKey: icon || MC_KEY,
+          smallImageText: where.address,
         };
       }
       if (where && where.mode === 'single') {
-        return { ...base, details: 'Playing singleplayer', state: `${who}Minecraft ${current.version}`, largeImageKey: MC_KEY, largeImageText: `Minecraft ${current.version}`, smallImageKey: LOGO_KEY, smallImageText: CLIENT_NAME };
+        return { ...base, details: 'Playing singleplayer', state: `${who}Minecraft ${current.version}`, largeImageKey: LOGO_KEY, largeImageText: CLIENT_NAME, smallImageKey: MC_KEY, smallImageText: `Minecraft ${current.version}` };
       }
       return { ...base, details: where && where.mode === 'menu' ? 'In the main menu' : 'Playing Minecraft', state: `${who}Minecraft ${current.version}` };
     }
