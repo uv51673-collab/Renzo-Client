@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 25 }
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: 9.4.0 }
+        with: { gradle-version: 9.9.0 }
       - name: Build mod26
         working-directory: mod26
         run: gradle clean build --no-daemon -Pminecraft_version=${{ inputs.mc }} -Pfabric_version=${{ inputs.fapi }} -Pmc_dep=${{ inputs.mc }} 2>&1 | grep -v "^$" | head -150
