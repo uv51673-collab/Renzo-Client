@@ -1,0 +1,17 @@
+# Manual helper: prints which Minecraft 26.x versions Fabric supports and the matching tool versions.
+name: Probe 26.x
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fabric meta
+        run: |
+          curl -fsSL https://meta.fabricmc.net/v2/versions/game | python3 -c 'import sys,json; print([v["version"] for v in json.load(sys.stdin) if v["version"].startswith("26") and v["stable"]])'
+          curl -fsSL https://meta.fabricmc.net/v2/versions/loader | python3 -c 'import sys,json; print([v["version"] for v in json.load(sys.stdin)][:3])'
+          curl -fsSL https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml | grep -o "<version>[^<]*+26[^<]*</version>" | tail -8
+          curl -fsSL https://maven.fabricmc.net/net/fabricmc/fabric-loom/maven-metadata.xml | grep -o "<version>[^<]*</version>" | tail -6 || true
+          curl -fsSL https://maven.fabricmc.net/net/fabricmc/fabric-loom/net.fabricmc.fabric-loom.gradle.plugin/maven-metadata.xml | grep -o "<version>[^<]*</version>" | tail -6 || true
+          curl -fsSL https://maven.fabricmc.net/net/fabricmc/fabric-loom/net.fabricmc.fabric-loom.gradle.plugin/maven-metadata.xml | head -5 || true
