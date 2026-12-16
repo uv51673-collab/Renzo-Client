@@ -5,6 +5,7 @@
 
 // Release notes shown in "What's new". Update this list when you publish a new version.
 const RENZO_NOTES = [
+  { version: '0.1.27', title: 'Renzo Client v0.1.27', text: 'Discord status wording now reads like a launcher status: "Playing Singleplayer" or "Playing <server>", then "On Minecraft <version> · <your name>".' },
   { version: '0.1.26', title: 'Renzo Client v0.1.26', text: 'Discord status: the Renzo logo is now always the big picture; the server icon (or the Minecraft logo) sits next to it as the small badge.' },
   { version: '0.1.25', title: 'Renzo Client v0.1.25', text: 'Better Discord status: shows the server you are playing on (with its icon when it has one, otherwise the Minecraft logo), your in-game name, and a button to join the Renzo Discord. Needs the Renzo mod to know the server.' },
   { version: '0.1.24', title: 'Renzo Client v0.1.24', text: 'Smoother launcher: no more flicker when the page refreshes (the fade-in only plays when you change page), fewer redraws at startup and when the game status changes, and lighter long lists.' },

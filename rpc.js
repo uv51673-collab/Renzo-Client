@@ -86,15 +86,15 @@ function createPresence(options = {}) {
       largeImageText: CLIENT_NAME,
     };
     if (current.kind === 'game') {
-      const who = current.player ? `${current.player} \u00b7 ` : '';
+      const who = current.player ? ` \u00b7 ${current.player}` : '';
       const base = { ...activity, startTimestamp: current.startedAt, buttons: [{ label: 'Join the Renzo Discord', url: DISCORD_URL }] };
       const where = current.where;
       if (where && where.mode === 'server' && where.address) {
         const icon = iconCache.get(where.address);
         return {
           ...base,
-          details: `Playing on ${where.address}`,
-          state: `${who}Minecraft ${current.version}`,
+          details: `Playing ${where.address}`,
+          state: `On Minecraft ${current.version}${who}`,
           largeImageKey: LOGO_KEY,
           largeImageText: CLIENT_NAME,
           smallImageKey: icon || MC_KEY,
@@ -102,9 +102,9 @@ function createPresence(options = {}) {
         };
       }
       if (where && where.mode === 'single') {
-        return { ...base, details: 'Playing singleplayer', state: `${who}Minecraft ${current.version}`, largeImageKey: LOGO_KEY, largeImageText: CLIENT_NAME, smallImageKey: MC_KEY, smallImageText: `Minecraft ${current.version}` };
+        return { ...base, details: 'Playing Singleplayer', state: `On Minecraft ${current.version}${who}`, largeImageKey: LOGO_KEY, largeImageText: CLIENT_NAME, smallImageKey: MC_KEY, smallImageText: `Minecraft ${current.version}` };
       }
-      return { ...base, details: where && where.mode === 'menu' ? 'In the main menu' : 'Playing Minecraft', state: `${who}Minecraft ${current.version}` };
+      return { ...base, details: where && where.mode === 'menu' ? 'In the main menu' : 'Playing Minecraft', state: `On Minecraft ${current.version}${who}` };
     }
     return {
       ...activity,

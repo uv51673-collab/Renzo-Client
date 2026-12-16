@@ -88,7 +88,7 @@ class FakeClient extends EventEmitter {
   await delay(0);
   const gameActivity = connected.activities[1];
   equal(gameActivity.details, 'Playing Minecraft');
-  equal(gameActivity.state, 'Minecraft 1.21.1');
+  equal(gameActivity.state, 'On Minecraft 1.21.1');
   equal(gameActivity.largeImageKey, 'frost_logo');
   equal(gameActivity.startTimestamp, startedAt);
 
@@ -110,7 +110,7 @@ class FakeClient extends EventEmitter {
   const reconnected = clients[clients.length - 1];
   check(reconnected !== connected);
   equal(reconnected.activities[0].details, 'Playing Minecraft');
-  equal(reconnected.activities[0].state, 'Minecraft 1.20.4');
+  equal(reconnected.activities[0].state, 'On Minecraft 1.20.4');
   equal(reconnected.activities[0].startTimestamp, startedAt);
 
   reconnected.hangClearActivity = true;
@@ -150,8 +150,8 @@ class FakeClient extends EventEmitter {
     p2.game('1.21.1', Date.now(), { player: 'RenzoTheGoat', gameDir: '/x' });
     await delay(60);
     const act = c.activities[c.activities.length - 1];
-    equal(act.details, 'Playing on play.example.net', 'shows the server address');
-    equal(act.state, 'RenzoTheGoat \u00b7 Minecraft 1.21.1', 'shows the player name and version');
+    equal(act.details, 'Playing play.example.net', 'shows the server address');
+    equal(act.state, 'On Minecraft 1.21.1 \u00b7 RenzoTheGoat', 'shows the player name and version');
     equal(act.largeImageKey, 'frost_logo', 'the Renzo logo is always the big image');
     equal(act.smallImageKey, 'https://api.mcsrvstat.us/icon/play.example.net', 'uses the server icon as the side badge when it really loads');
     equal(act.buttons[0].url, 'https://discord.gg/KSjCUWbBGz', 'has the Discord button');
@@ -159,12 +159,12 @@ class FakeClient extends EventEmitter {
     iconOk = false; where = { mode: 'server', address: 'other.example.org:25570' };
     await delay(60);
     const act2 = c.activities[c.activities.length - 1];
-    equal(act2.details, 'Playing on other.example.org:25570', 'switches to the next server');
+    equal(act2.details, 'Playing other.example.org:25570', 'switches to the next server');
     equal(act2.largeImageKey, 'frost_logo', 'Renzo logo stays big');
     equal(act2.smallImageKey, 'minecraft', 'falls back to the Minecraft logo when the icon does not load');
     where = { mode: 'single', address: '' };
     await delay(60);
-    equal(c.activities[c.activities.length - 1].details, 'Playing singleplayer', 'shows singleplayer');
+    equal(c.activities[c.activities.length - 1].details, 'Playing Singleplayer', 'shows singleplayer');
     where = { mode: 'server', address: '192.168.1.5:25565' };
     await delay(60);
     const act3 = c.activities[c.activities.length - 1];
