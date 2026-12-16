@@ -23,5 +23,11 @@ processResources {
     filesMatching('fabric.mod.json') { expand 'version': project.version, 'mcdep': mcDep }
 }
 
+// Minecraft changed two APIs the mod touches: key binding categories (1.21.9) and the GUI matrix stack (1.21.6).
+// Each one has a tiny per-version file in compat/, chosen here from the Minecraft version, so one source tree builds for every 1.21.x.
+def mcPatch = (project.minecraft_version =~ /^1\.21(?:\.(\d+))?/).with { it.find() ? (it.group(1) ?: '0') as int : 99 }
+sourceSets.main.java.srcDir(mcPatch >= 9 ? 'compat/key-new' : 'compat/key-old')
+sourceSets.main.java.srcDir(mcPatch >= 6 ? 'compat/gfx-new' : 'compat/gfx-old')
+
 tasks.withType(JavaCompile).configureEach { it.options.release = 21 }
 java { sourceCompatibility = JavaVersion.VERSION_21; targetCompatibility = JavaVersion.VERSION_21 }

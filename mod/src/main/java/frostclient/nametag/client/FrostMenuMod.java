@@ -34,11 +34,10 @@ public class FrostMenuMod implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         FrostConfig.load();
-        KeyBinding.Category category = KeyBinding.Category.create(Identifier.of("frostclient", "menu"));
-        openMenu = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.frost.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, category));
-        addWaypoint = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.frost.waypoint", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_B, category));
-        openEditor = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.frost.editor", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, category));
-        stopwatch = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.frost.stopwatch", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, category));
+        openMenu = KeyBindingHelper.registerKeyBinding(KeyCompat.make("key.frost.menu", GLFW.GLFW_KEY_RIGHT_SHIFT));
+        addWaypoint = KeyBindingHelper.registerKeyBinding(KeyCompat.make("key.frost.waypoint", GLFW.GLFW_KEY_B));
+        openEditor = KeyBindingHelper.registerKeyBinding(KeyCompat.make("key.frost.editor", GLFW.GLFW_KEY_UNKNOWN));
+        stopwatch = KeyBindingHelper.registerKeyBinding(KeyCompat.make("key.frost.stopwatch", GLFW.GLFW_KEY_UNKNOWN));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             Stats.tick(client);
