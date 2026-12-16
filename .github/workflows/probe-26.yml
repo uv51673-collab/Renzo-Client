@@ -1,17 +1,30 @@
-# Manual helper: prints which Minecraft 26.x versions Fabric supports and the matching tool versions.
+# Manual helper for the 26.x port: runs Loom's migrateMappings (yarn -> Mojang) on the 1.21.11 source and prints the result.
 name: Probe 26.x
 on: workflow_dispatch
 permissions:
   contents: read
 jobs:
-  probe:
+  migrate:
     runs-on: ubuntu-latest
     steps:
-      - name: Fabric meta
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 9.2.0 }
+      - name: migrateMappings to Mojang
+        working-directory: mod
         run: |
-          curl -fsSL https://meta.fabricmc.net/v2/versions/game | python3 -c 'import sys,json; print([v["version"] for v in json.load(sys.stdin) if v["version"].startswith("26") and v["stable"]])'
-          curl -fsSL https://meta.fabricmc.net/v2/versions/loader | python3 -c 'import sys,json; print([v["version"] for v in json.load(sys.stdin)][:3])'
-          curl -fsSL https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml | grep -o "<version>[^<]*+26[^<]*</version>" | tail -8
-          curl -fsSL https://maven.fabricmc.net/net/fabricmc/fabric-loom/maven-metadata.xml | grep -o "<version>[^<]*</version>" | tail -6 || true
-          curl -fsSL https://maven.fabricmc.net/net/fabricmc/fabric-loom/net.fabricmc.fabric-loom.gradle.plugin/maven-metadata.xml | grep -o "<version>[^<]*</version>" | tail -6 || true
-          curl -fsSL https://maven.fabricmc.net/net/fabricmc/fabric-loom/net.fabricmc.fabric-loom.gradle.plugin/maven-metadata.xml | head -5 || true
+          set +e
+          for M in "net.minecraft:mappings:1.21.11" "mojang" "net.fabricmc:yarn:1.21.11+build.6"; do
+            echo "=== try --mappings $M"
+            gradle migrateMappings --no-daemon --mappings "$M" 2>&1 | tail -15
+            [ -d remappedSrc ] && break
+          done
+          ls -R remappedSrc 2>/dev/null | head -40
+      - name: Print migrated sources
+        working-directory: mod
+        run: |
+          [ -d remappedSrc ] || { echo "no remappedSrc"; exit 0; }
+          grep -rh "^import net.minecraft" remappedSrc | sort -u
+          cat remappedSrc/frostclient/nametag/mixin/*.java 2>/dev/null | head -40
