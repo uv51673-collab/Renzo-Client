@@ -88,7 +88,7 @@ class FakeClient extends EventEmitter {
   await delay(0);
   const gameActivity = connected.activities[1];
   equal(gameActivity.details, 'Playing Minecraft');
-  equal(gameActivity.state, 'Version 1.21.1');
+  equal(gameActivity.state, 'Minecraft 1.21.1');
   equal(gameActivity.largeImageKey, 'frost_logo');
   equal(gameActivity.startTimestamp, startedAt);
 
@@ -110,7 +110,7 @@ class FakeClient extends EventEmitter {
   const reconnected = clients[clients.length - 1];
   check(reconnected !== connected);
   equal(reconnected.activities[0].details, 'Playing Minecraft');
-  equal(reconnected.activities[0].state, 'Version 1.20.4');
+  equal(reconnected.activities[0].state, 'Minecraft 1.20.4');
   equal(reconnected.activities[0].startTimestamp, startedAt);
 
   reconnected.hangClearActivity = true;
@@ -133,6 +133,60 @@ class FakeClient extends EventEmitter {
   await delay(0);
   equal(clients.length, beforeInvalidId, 'does not attempt IPC with a malformed Application ID');
   check(invalidErrors.some((message) => /Invalid Discord Application ID/.test(message)), 'reports an invalid Application ID');
+
+  // --- server / singleplayer / icon fallback / IGN ---
+  {
+    let where = { mode: 'server', address: 'play.example.net' };
+    let iconOk = true; const asked = [];
+    const mk = () => { const before = clients.length; return before; };
+    failNextLogin = false;
+    const p2 = createPresence({
+      Client: FakeClient, retryDelayMs: 5, connectTimeoutMs: 30, stopTimeoutMs: 10, pollMs: 15,
+      readPresence: () => where, checkIcon: async (url) => { asked.push(url); return iconOk; },
+      onError: () => {}, onLog: () => {},
+    });
+    p2.start(); await delay(20);
+    const c = clients[clients.length - 1];
+    p2.game('1.21.1', Date.now(), { player: 'RenzoTheGoat', gameDir: '/x' });
+    await delay(60);
+    const act = c.activities[c.activities.length - 1];
+    equal(act.details, 'Playing on play.example.net', 'shows the server address');
+    equal(act.state, 'RenzoTheGoat \u00b7 Minecraft 1.21.1', 'shows the player name and version');
+    equal(act.largeImageKey, 'https://api.mcsrvstat.us/icon/play.example.net', 'uses the server icon when it really loads');
+    equal(act.smallImageKey, 'frost_logo', 'keeps the Renzo logo as the small image');
+    equal(act.buttons[0].url, 'https://discord.gg/KSjCUWbBGz', 'has the Discord button');
+    check(asked.length === 1, 'asks for the icon once per server');
+    iconOk = false; where = { mode: 'server', address: 'other.example.org:25570' };
+    await delay(60);
+    const act2 = c.activities[c.activities.length - 1];
+    equal(act2.details, 'Playing on other.example.org:25570', 'switches to the next server');
+    equal(act2.largeImageKey, 'minecraft', 'falls back to the Minecraft logo when the icon does not load');
+    where = { mode: 'single', address: '' };
+    await delay(60);
+    equal(c.activities[c.activities.length - 1].details, 'Playing singleplayer', 'shows singleplayer');
+    where = { mode: 'server', address: '192.168.1.5:25565' };
+    await delay(60);
+    const act3 = c.activities[c.activities.length - 1];
+    equal(act3.largeImageKey, 'minecraft', 'never asks the web for a private address icon');
+    check(!asked.some((u) => /192\.168/.test(u)), 'no web request for a private address');
+    where = { mode: 'server', address: 'bad host!' };
+    await delay(40);
+    p2.idle(); await p2.stop();
+  }
+  {
+    const { readPresenceFile, isPrivateHost } = require('../rpc');
+    const fs = require('fs'); const os = require('os'); const path = require('path');
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'rpc-'));
+    equal(readPresenceFile(d), null, 'no file means no info');
+    fs.mkdirSync(path.join(d, 'renzo'));
+    fs.writeFileSync(path.join(d, 'renzo', 'presence.json'), JSON.stringify({ mode: 'server', address: 'mc.hypixel.net' }));
+    deepEqual(readPresenceFile(d), { mode: 'server', address: 'mc.hypixel.net' }, 'reads a valid file');
+    fs.writeFileSync(path.join(d, 'renzo', 'presence.json'), JSON.stringify({ mode: 'server', address: 'a b;rm -rf' }));
+    deepEqual(readPresenceFile(d), { mode: 'server', address: '' }, 'drops an unsafe address');
+    fs.writeFileSync(path.join(d, 'renzo', 'presence.json'), '{nope');
+    equal(readPresenceFile(d), null, 'ignores broken JSON');
+    check(isPrivateHost('localhost') && isPrivateHost('10.0.0.2:25565') && isPrivateHost('myserver') && !isPrivateHost('play.example.net'), 'private host detection');
+  }
 
   console.log(`${passed} passed, 0 failed`);
 })().catch((error) => {

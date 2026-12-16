@@ -41,6 +41,7 @@ public class FrostMenuMod implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             Stats.tick(client);
             FpsLog.tick(client);
+            PresenceLog.tick(client);
             // ESC in a world: swap Minecraft's pause screen for the Renzo one (exact class match, so other screens are never touched)
             if (PAUSE_MENU_ON && client.level != null && client.screen != null && client.screen.getClass() == PauseScreen.class) client.setScreen(new RenzoPauseScreen());
             if (TITLE_MENU_ON && client.level == null && client.screen != null && client.screen.getClass() == TitleScreen.class) client.setScreen(new RenzoTitleScreen());

@@ -397,8 +397,9 @@ ipcMain.handle('game:launch', async (e, id, profileId, loader = 'vanilla', modpa
       lastStatus = st;
       if (st.state === 'starting') {
         gameStartedAt = Date.now();
-        rpc.game(id, gameStartedAt);
-      } else if (st.state === 'running') { rpc.game(id, gameStartedAt || Date.now()); playtime.start(path.basename(gameDir)); }
+        try { fs.unlinkSync(path.join(gameDir, 'renzo', 'presence.json')); } catch (_) { /* no old file */ }   // so last session's server is never shown
+        rpc.game(id, gameStartedAt, { player: profile.name, gameDir });
+      } else if (st.state === 'running') { rpc.game(id, gameStartedAt || Date.now(), { player: profile.name, gameDir }); playtime.start(path.basename(gameDir)); }
       else if (st.state === 'exited' || st.state === 'crashed' || st.state === 'failed') { rpc.idle(); gameStartedAt = null; playtime.stop(); sysboost.restorePower().catch(() => {}); }
       if (st.state === 'crashed' || st.state === 'failed') logLine(`game ${id} ${st.state}: ${st.message || ''}`);
       if (!e.sender.isDestroyed()) e.sender.send('game:status', st);

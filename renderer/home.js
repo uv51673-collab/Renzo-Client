@@ -5,6 +5,7 @@
 
 // Release notes shown in "What's new". Update this list when you publish a new version.
 const RENZO_NOTES = [
+  { version: '0.1.25', title: 'Renzo Client v0.1.25', text: 'Better Discord status: shows the server you are playing on (with its icon when it has one, otherwise the Minecraft logo), your in-game name, and a button to join the Renzo Discord. Needs the Renzo mod to know the server.' },
   { version: '0.1.24', title: 'Renzo Client v0.1.24', text: 'Smoother launcher: no more flicker when the page refreshes (the fade-in only plays when you change page), fewer redraws at startup and when the game status changes, and lighter long lists.' },
   { version: '0.1.23', title: 'Renzo Client v0.1.23', text: 'The Renzo mod now also builds for Minecraft 26.1 (26.1, 26.1.1, 26.1.2), which uses Mojang names and Java 25.' },
   { version: '0.1.22', title: 'Renzo Client v0.1.22', text: 'The Renzo mod is now built for every Minecraft 1.21.x version (1.21 to 1.21.11) where it compiles.' },
