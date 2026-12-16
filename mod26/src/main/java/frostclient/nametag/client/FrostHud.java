@@ -8,7 +8,7 @@ import java.util.ArrayDeque;
 import java.util.Arrays;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -120,7 +120,7 @@ public final class FrostHud {
     }
 
     // ------------------------------------------------------------------ frame
-    public static void render(GuiGraphics ctx, Minecraft mc) {
+    public static void render(GuiGraphicsExtractor ctx, Minecraft mc) {
         if (mc.player == null || mc.level == null || mc.options.hideGui) return;
         FrostConfig c = FrostConfig.get();
         if (c != seenCfg || c.rev != seenRev || Stats.serverKey.hashCode() != seenSrv) rebuild(c);
@@ -187,7 +187,7 @@ public final class FrostHud {
 
     private static int clamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 
-    private static void draw(GuiGraphics ctx, Minecraft mc, Font tr, int screenH) {
+    private static void draw(GuiGraphicsExtractor ctx, Minecraft mc, Font tr, int screenH) {
         for (int i = 0; i < count; i++) {
             if (!vis[i] || ry[i] >= screenH) continue;
             Gfx.push(ctx, rx[i], ry[i], scalePct[i] / 100f);
@@ -206,16 +206,16 @@ public final class FrostHud {
     }
 
     // ------------------------------------------------------------------ pieces (local coordinates, 0,0 = top-left)
-    private static void text(GuiGraphics ctx, Font tr, int i, int a) {
+    private static void text(GuiGraphicsExtractor ctx, Font tr, int i, int a) {
         if (bg[i]) ctx.fill(0, 0, ew[i], eh[i], Gfx.a(PANEL, a));
         int n = lineCount(i), col = Gfx.a(color[i], a);
-        for (int j = 0; j < n; j++) ctx.drawString(tr, line(i, j), 2, 2 + j * 10, col, shadow[i]);
+        for (int j = 0; j < n; j++) ctx.text(tr, line(i, j), 2, 2 + j * 10, col, shadow[i]);
     }
 
     private static final String[] PTS = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
 
     /** Heading strip: 1 px per degree, centre = where you look, a label every 45 degrees and a tick every 15. */
-    private static void compass(GuiGraphics ctx, Minecraft mc, Font tr, int i, int a) {
+    private static void compass(GuiGraphicsExtractor ctx, Minecraft mc, Font tr, int i, int a) {
         ctx.fill(0, 0, 92, 16, Gfx.a(PANEL, a));
         float hdg = ((mc.player.getYRot() + 180f) % 360f + 360f) % 360f;   // 0 = north, 90 = east
         int base = (int) Math.floor(hdg) - 44;
@@ -223,19 +223,19 @@ public final class FrostHud {
             int deg = ((d % 360) + 360) % 360, x = 2 + (d - base);
             if (deg % 45 == 0) {
                 String t = PTS[deg / 45]; int tw = tr.width(t);
-                if (x - tw / 2 >= 1 && x + tw / 2 <= 91) ctx.drawString(tr, t, x - tw / 2, 2, Gfx.a(deg % 90 == 0 ? WHITE : 0xFFB8C4E6, a), shadow[i]);
+                if (x - tw / 2 >= 1 && x + tw / 2 <= 91) ctx.text(tr, t, x - tw / 2, 2, Gfx.a(deg % 90 == 0 ? WHITE : 0xFFB8C4E6, a), shadow[i]);
             } else if (deg % 15 == 0) ctx.fill(x, 10, x + 1, 13, Gfx.a(0xFF6E7BA8, a));
         }
         ctx.fill(45, 13, 47, 16, Gfx.a(0xFF6AA2FF, a));   // centre marker
     }
 
-    private static void graph(GuiGraphics ctx, Font tr, int a) {
+    private static void graph(GuiGraphicsExtractor ctx, Font tr, int a) {
         ctx.fill(0, 0, 108, 26, Gfx.a(PANEL, a));
         long sum = 0; int worst = 1;
         for (int k = 0; k < 60; k++) { int t = Math.max(1, Stats.graph[k]); sum += t; if (t > worst) worst = t; }
         int avg = (int) (60 * 10000L / sum), min = 10000 / worst;   // fps, frame times are tenths of a ms
-        ctx.drawString(tr, "avg " + avg, 66, 3, Gfx.a(0xFF5EF0D0, a), false);
-        ctx.drawString(tr, "min " + min, 66, 14, Gfx.a(min >= 60 ? 0xFFF0C36A : 0xFFFF8A8A, a), false);
+        ctx.text(tr, "avg " + avg, 66, 3, Gfx.a(0xFF5EF0D0, a), false);
+        ctx.text(tr, "min " + min, 66, 14, Gfx.a(min >= 60 ? 0xFFF0C36A : 0xFFFF8A8A, a), false);
         for (int k = 0; k < 60; k++) {
             int tenths = Stats.graph[(Stats.graphPos + k) % 60];
             int bh = Math.min(22, tenths * 12 / 100);          // 1 ms = about 1.2 px
@@ -245,20 +245,20 @@ public final class FrostHud {
         }
     }
 
-    public static void border(GuiGraphics ctx, int x, int y, int w, int h, int color) {
+    public static void border(GuiGraphicsExtractor ctx, int x, int y, int w, int h, int color) {
         ctx.fill(x, y, x + w, y + 1, color);
         ctx.fill(x, y + h - 1, x + w, y + h, color);
         ctx.fill(x, y + 1, x + 1, y + h - 1, color);
         ctx.fill(x + w - 1, y + 1, x + w, y + h - 1, color);
     }
 
-    private static void key(GuiGraphics ctx, Font tr, int x, int y, int w, int h, String label, boolean down, int a) {
+    private static void key(GuiGraphicsExtractor ctx, Font tr, int x, int y, int w, int h, String label, boolean down, int a) {
         ctx.fill(x, y, x + w, y + h, Gfx.a(down ? 0xCC3B7BF5 : PANEL, a));
         border(ctx, x, y, w, h, Gfx.a(down ? 0xFF6AA2FF : 0x662C4690, a));
-        if (!label.isEmpty()) ctx.drawString(tr, label, x + (w - tr.width(label)) / 2, y + (h - 8) / 2, Gfx.a(down ? 0xFF060B1C : WHITE, a), false);
+        if (!label.isEmpty()) ctx.text(tr, label, x + (w - tr.width(label)) / 2, y + (h - 8) / 2, Gfx.a(down ? 0xFF060B1C : WHITE, a), false);
     }
 
-    private static void keystrokes(GuiGraphics ctx, Font tr, int a) {
+    private static void keystrokes(GuiGraphicsExtractor ctx, Font tr, int a) {
         var o = Minecraft.getInstance().options;
         key(ctx, tr, 20, 0, 18, 18, "W", o.keyUp.isDown(), a);
         key(ctx, tr, 0, 20, 18, 18, "A", o.keyLeft.isDown(), a);
@@ -269,7 +269,7 @@ public final class FrostHud {
         key(ctx, tr, 0, 60, 58, 10, "", o.keyJump.isDown(), a);
     }
 
-    private static void armor(GuiGraphics ctx, Minecraft mc, Font tr, int a) {
+    private static void armor(GuiGraphicsExtractor ctx, Minecraft mc, Font tr, int a) {
         int y = 0;
         for (EquipmentSlot slot : ARMOR_SLOTS) {
             ItemStack s = mc.player.getItemBySlot(slot);
@@ -278,20 +278,20 @@ public final class FrostHud {
                 if (armorPct && s.isDamageableItem() && s.getMaxDamage() > 0) {
                     int pct = clamp((s.getMaxDamage() - s.getDamageValue()) * 100 / s.getMaxDamage(), 0, 100);
                     String t = PCT[pct]; if (t == null) t = PCT[pct] = pct + "%";
-                    ctx.drawString(tr, t, 19, y + 4, Gfx.a(pct > 50 ? 0xFF5EF0D0 : pct > 20 ? 0xFFF0C36A : 0xFFFF8A8A, a), true);
+                    ctx.text(tr, t, 19, y + 4, Gfx.a(pct > 50 ? 0xFF5EF0D0 : pct > 20 ? 0xFFF0C36A : 0xFFFF8A8A, a), true);
                 }
             } else if (editing) border(ctx, 0, y, 16, 16, Gfx.a(0x662C4690, a));
             y += 20;
         }
     }
 
-    private static void held(GuiGraphics ctx, Minecraft mc, Font tr, int i, int a) {
+    private static void held(GuiGraphicsExtractor ctx, Minecraft mc, Font tr, int i, int a) {
         ItemStack s = mc.player.getMainHandItem();
         if (!s.isEmpty()) ctx.renderItem(s, 0, 1);
-        ctx.drawString(tr, src[i].n == 0 ? mod[i].name : src[i].l[0], 20, 5, Gfx.a(WHITE, a), true);
+        ctx.text(tr, src[i].n == 0 ? mod[i].name : src[i].l[0], 20, 5, Gfx.a(WHITE, a), true);
     }
 
-    private static void cooldown(GuiGraphics ctx, Minecraft mc, int a) {
+    private static void cooldown(GuiGraphicsExtractor ctx, Minecraft mc, int a) {
         float p = Math.max(0f, Math.min(1f, mc.player.getAttackStrengthScale(0f)));
         ctx.fill(0, 0, 50, 6, Gfx.a(PANEL, a));
         ctx.fill(1, 1, 1 + Math.round(48 * p), 5, Gfx.a(p >= 1f ? 0xFF5EF0D0 : 0xFF3B7BF5, a));
@@ -299,7 +299,7 @@ public final class FrostHud {
     }
 
     // Waypoints are projected onto the screen with plain maths (no world rendering, so no FPS cost).
-    private static void waypoints(GuiGraphics ctx, Minecraft mc, Font tr, FrostConfig c) {
+    private static void waypoints(GuiGraphicsExtractor ctx, Minecraft mc, Font tr, FrostConfig c) {
         String dim = Stats.dim;
         Vec3 eye = mc.player.getEyePosition();
         double yaw = Math.toRadians(mc.player.getYRot()), pitch = Math.toRadians(mc.player.getXRot());
@@ -327,7 +327,7 @@ public final class FrostHud {
                 if (p.label == null || p.lastDist != d) { p.label = p.name + " " + d + "m"; p.lastDist = d; }   // rebuilt only when the metre value changes
                 label = p.label;
             }
-            ctx.drawString(tr, label, ix - tr.width(label) / 2, iy - 15, WHITE, true);
+            ctx.text(tr, label, ix - tr.width(label) / 2, iy - 15, WHITE, true);
             shown++;
         }
     }

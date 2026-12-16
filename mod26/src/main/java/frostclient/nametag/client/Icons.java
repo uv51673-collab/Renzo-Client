@@ -2,7 +2,7 @@ package frostclient.nametag.client;
 
 import java.util.HashMap;
 import java.util.Map;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** Flat one-colour pixel icons (9x9), drawn with fills. No textures, no item rendering: sharp at any GUI scale and very cheap. */
 final class Icons {
@@ -59,7 +59,7 @@ final class Icons {
     private Icons() { }
 
     /** Draws icon `key` with its top-left at x,y; each icon pixel is `scale` screen pixels. Horizontal runs are merged into one fill. */
-    static void draw(GuiGraphics ctx, String key, int x, int y, int scale, int color) {
+    static void draw(GuiGraphicsExtractor ctx, String key, int x, int y, int scale, int color) {
         String[] rows = MAP.get(key); if (rows == null) rows = MAP.get("_");
         for (int r = 0; r < rows.length; r++) {
             String row = rows[r]; int c = 0;

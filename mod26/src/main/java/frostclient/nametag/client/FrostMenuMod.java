@@ -4,10 +4,10 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import frostclient.nametag.FrostConfig;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
@@ -33,10 +33,10 @@ public class FrostMenuMod implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         FrostConfig.load();
-        openMenu = KeyBindingHelper.registerKeyBinding(KeyCompat.make("key.frost.menu", GLFW.GLFW_KEY_RIGHT_SHIFT));
-        addWaypoint = KeyBindingHelper.registerKeyBinding(KeyCompat.make("key.frost.waypoint", GLFW.GLFW_KEY_B));
-        openEditor = KeyBindingHelper.registerKeyBinding(KeyCompat.make("key.frost.editor", GLFW.GLFW_KEY_UNKNOWN));
-        stopwatch = KeyBindingHelper.registerKeyBinding(KeyCompat.make("key.frost.stopwatch", GLFW.GLFW_KEY_UNKNOWN));
+        openMenu = KeyMappingHelper.registerKeyMapping(KeyCompat.make("key.frost.menu", GLFW.GLFW_KEY_RIGHT_SHIFT));
+        addWaypoint = KeyMappingHelper.registerKeyMapping(KeyCompat.make("key.frost.waypoint", GLFW.GLFW_KEY_B));
+        openEditor = KeyMappingHelper.registerKeyMapping(KeyCompat.make("key.frost.editor", GLFW.GLFW_KEY_UNKNOWN));
+        stopwatch = KeyMappingHelper.registerKeyMapping(KeyCompat.make("key.frost.stopwatch", GLFW.GLFW_KEY_UNKNOWN));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             Stats.tick(client);
@@ -85,28 +85,28 @@ public class FrostMenuMod implements ClientModInitializer {
         });
 
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
-            dispatcher.register(ClientCommandManager.literal("wp")
-                .then(ClientCommandManager.literal("add")
-                    .then(ClientCommandManager.argument("name", StringArgumentType.word()).executes(ctx -> {
+            dispatcher.register(ClientCommands.literal("wp")
+                .then(ClientCommands.literal("add")
+                    .then(ClientCommands.argument("name", StringArgumentType.word()).executes(ctx -> {
                         Minecraft mc = Minecraft.getInstance();
                         if (mc.player == null || mc.level == null) return 0;
                         ctx.getSource().sendFeedback(Component.literal("Waypoint added: " + add(mc, StringArgumentType.getString(ctx, "name"))));
                         return 1;
                     })))
-                .then(ClientCommandManager.literal("remove")
-                    .then(ClientCommandManager.argument("name", StringArgumentType.word()).executes(ctx -> {
+                .then(ClientCommands.literal("remove")
+                    .then(ClientCommands.argument("name", StringArgumentType.word()).executes(ctx -> {
                         String name = StringArgumentType.getString(ctx, "name");
                         boolean gone = FrostConfig.get().waypoints.removeIf(w -> w.name.equalsIgnoreCase(name));
                         if (gone) FrostConfig.save();
                         ctx.getSource().sendFeedback(Component.literal(gone ? "Removed " + name : "No waypoint named " + name));
                         return gone ? 1 : 0;
                     })))
-                .then(ClientCommandManager.literal("clear").executes(ctx -> {
+                .then(ClientCommands.literal("clear").executes(ctx -> {
                     FrostConfig.get().waypoints.clear(); FrostConfig.save();
                     ctx.getSource().sendFeedback(Component.literal("All waypoints removed"));
                     return 1;
                 }))
-                .then(ClientCommandManager.literal("list").executes(ctx -> {
+                .then(ClientCommands.literal("list").executes(ctx -> {
                     var list = FrostConfig.get().waypoints;
                     if (list.isEmpty()) ctx.getSource().sendFeedback(Component.literal("No waypoints. Use /wp add <name> or press B."));
                     for (FrostConfig.Waypoint w : list) {
@@ -115,21 +115,21 @@ public class FrostMenuMod implements ClientModInitializer {
                     return list.size();
                 })));
 
-            dispatcher.register(ClientCommandManager.literal("sw")
-                .then(ClientCommandManager.literal("start").executes(ctx -> { Stats.swStart(); ctx.getSource().sendFeedback(Component.literal("Stopwatch started")); return 1; }))
-                .then(ClientCommandManager.literal("stop").executes(ctx -> { Stats.swStop(); ctx.getSource().sendFeedback(Component.literal("Stopwatch stopped")); return 1; }))
-                .then(ClientCommandManager.literal("reset").executes(ctx -> { Stats.swReset(); ctx.getSource().sendFeedback(Component.literal("Stopwatch reset")); return 1; })));
+            dispatcher.register(ClientCommands.literal("sw")
+                .then(ClientCommands.literal("start").executes(ctx -> { Stats.swStart(); ctx.getSource().sendFeedback(Component.literal("Stopwatch started")); return 1; }))
+                .then(ClientCommands.literal("stop").executes(ctx -> { Stats.swStop(); ctx.getSource().sendFeedback(Component.literal("Stopwatch stopped")); return 1; }))
+                .then(ClientCommands.literal("reset").executes(ctx -> { Stats.swReset(); ctx.getSource().sendFeedback(Component.literal("Stopwatch reset")); return 1; })));
 
-            dispatcher.register(ClientCommandManager.literal("timer")
-                .then(ClientCommandManager.literal("cancel").executes(ctx -> { Stats.timerCancel(); ctx.getSource().sendFeedback(Component.literal("Timer cancelled")); return 1; }))
-                .then(ClientCommandManager.argument("seconds", IntegerArgumentType.integer(1, 86400)).executes(ctx -> {
+            dispatcher.register(ClientCommands.literal("timer")
+                .then(ClientCommands.literal("cancel").executes(ctx -> { Stats.timerCancel(); ctx.getSource().sendFeedback(Component.literal("Timer cancelled")); return 1; }))
+                .then(ClientCommands.argument("seconds", IntegerArgumentType.integer(1, 86400)).executes(ctx -> {
                     Stats.timerSet(IntegerArgumentType.getInteger(ctx, "seconds"));
                     ctx.getSource().sendFeedback(Component.literal("Timer set for " + IntegerArgumentType.getInteger(ctx, "seconds") + " s (show it with the Timer module)"));
                     return 1;
                 })));
 
-            dispatcher.register(ClientCommandManager.literal("calc")
-                .then(ClientCommandManager.argument("expression", StringArgumentType.greedyString()).executes(ctx -> {
+            dispatcher.register(ClientCommands.literal("calc")
+                .then(ClientCommands.argument("expression", StringArgumentType.greedyString()).executes(ctx -> {
                     String e = StringArgumentType.getString(ctx, "expression");
                     try {
                         double v = Calc.eval(e);

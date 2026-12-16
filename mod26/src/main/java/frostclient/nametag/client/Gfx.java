@@ -1,6 +1,6 @@
 package frostclient.nametag.client;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** Tiny drawing helpers. All matrix use is kept in this one file. */
 final class Gfx {
@@ -15,12 +15,12 @@ final class Gfx {
     }
 
     /** Everything drawn until pop() is moved to x,y and scaled by s. */
-    static void push(GuiGraphics c, float x, float y, float s) {
+    static void push(GuiGraphicsExtractor c, float x, float y, float s) {
         var m = c.pose();
         m.pushMatrix();
         m.translate(x, y);
         m.scale(s, s);
     }
 
-    static void pop(GuiGraphics c) { c.pose().popMatrix(); }
+    static void pop(GuiGraphicsExtractor c) { c.pose().popMatrix(); }
 }

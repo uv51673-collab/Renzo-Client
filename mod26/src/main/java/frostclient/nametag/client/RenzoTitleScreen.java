@@ -3,7 +3,7 @@ package frostclient.nametag.client;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.events.GuiEventListener;
@@ -110,17 +110,17 @@ public final class RenzoTitleScreen extends TitleScreen {
 
     private boolean in(int i, int mx, int my) { return mx >= bx[i] && mx < bx[i] + bw[i] && my >= by[i] && my < by[i] + bh[i]; }
 
-    private void frame(GuiGraphics ctx, int x, int y, int w, int h, int edge) {
+    private void frame(GuiGraphicsExtractor ctx, int x, int y, int w, int h, int edge) {
         ctx.fill(x + 1, y, x + w - 1, y + 1, edge); ctx.fill(x + 1, y + h - 1, x + w - 1, y + h, edge);      // corners left out: a 1 px rounded look
         ctx.fill(x, y + 1, x + 1, y + h - 1, edge); ctx.fill(x + w - 1, y + 1, x + w, y + h - 1, edge);
     }
 
-    private void box(GuiGraphics ctx, int x, int y, int w, int h, int fill) {
+    private void box(GuiGraphicsExtractor ctx, int x, int y, int w, int h, int fill) {
         ctx.fill(x + 1, y, x + w - 1, y + h, fill); ctx.fill(x, y + 1, x + 1, y + h - 1, fill); ctx.fill(x + w - 1, y + 1, x + w, y + h - 1, fill);
     }
 
     /** One button, FASTCLIENT style: compact, rounded, near-black glass; a purple border and glow only while hovered or keyboard-focused. Inter font, icon left of the label. */
-    private void button(GuiGraphics ctx, Font tr, int gi, int x, int y, int w, int h, String icon, String label, boolean active, boolean hot, float dt, float k, boolean focus) {
+    private void button(GuiGraphicsExtractor ctx, Font tr, int gi, int x, int y, int w, int h, String icon, String label, boolean active, boolean hot, float dt, float k, boolean focus) {
         glow[gi] += ((hot ? 1f : 0f) - glow[gi]) * Math.min(1f, dt * 14f);
         float g = glow[gi];
         if (g > 0.02f) box(ctx, x - 1, y - 1, w + 2, h + 2, fa(lerp(0x008B5CF6, 0x508B5CF6, g), k));
@@ -133,11 +133,11 @@ public final class RenzoTitleScreen extends TitleScreen {
         if (label.isEmpty() || tw + iw + gp + 8 > w) { Icons.draw(ctx, icon, x + (w - iw) / 2, cy, 1, fa(col, k)); return; }
         int sx = x + (w - (iw + gp + tw)) / 2;
         Icons.draw(ctx, icon, sx, cy, 1, fa(col, k));
-        ctx.drawString(tr, lt, sx + iw + gp, cy + 1, fa(col, k), true);
+        ctx.text(tr, lt, sx + iw + gp, cy + 1, fa(col, k), true);
     }
 
     /** The aurora picture, covering the screen, drawn as 3x4 tiles with a hair of overlap. It drifts very slowly (a few pixels, one cheap offset). */
-    private void background(GuiGraphics ctx, float tsec) {
+    private void background(GuiGraphicsExtractor ctx, float tsec) {
         ctx.fill(0, 0, width, height, 0xFF071329);
         float zoom = 1.08f, s = Math.max(width / 768f, height / 432f) * zoom, ox = (width - 768 * s) / 2f, oy = (height - 432 * s) / 2f, ts = s * 1.012f;
         ox += (float) Math.sin(tsec * 0.10) * 768 * s * 0.035f; oy += (float) Math.sin(tsec * 0.07 + 1.3) * 432 * s * 0.025f;   // stays inside the 8% zoom margin
@@ -146,13 +146,13 @@ public final class RenzoTitleScreen extends TitleScreen {
             Component t = FrostLogo.bgTile(r * 4 + c);
             if (t == null) return;   // font missing: keep the plain navy
             Gfx.push(ctx, ox + c * 192 * s, oy + r * 144 * s, ts);
-            ctx.drawString(tr, t, 0, 0, 0xFFFFFFFF, false);
+            ctx.text(tr, t, 0, 0, 0xFFFFFFFF, false);
             Gfx.pop(ctx);
         }
     }
 
     @Override
-    public void render(GuiGraphics ctx, int mx, int my, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
         long now = System.nanoTime(); float dt = Math.min(0.1f, (now - lastNs) / 1e9f); lastNs = now;
         float k = Math.min(1f, (now - openedAt) / 220_000_000f), tsec = (now - openedAt) / 1e9f;
         sync();
@@ -169,15 +169,15 @@ public final class RenzoTitleScreen extends TitleScreen {
         int hy = Math.max(6, by[0] - 12 - blockH);                                                        // logo + name hug the buttons, centred over them
         if (logo != null) {
             int lw = Math.round(tr.width(logo) * ws);
-            Gfx.push(ctx, (width - lw) / 2f, hy + 6 * ws, ws); ctx.drawString(tr, logo, 0, 0, fa(0xFFFFFFFF, k), false); Gfx.pop(ctx);   // logo glyph starts 6 px above the text line (ascent 13)
+            Gfx.push(ctx, (width - lw) / 2f, hy + 6 * ws, ws); ctx.text(tr, logo, 0, 0, fa(0xFFFFFFFF, k), false); Gfx.pop(ctx);   // logo glyph starts 6 px above the text line (ascent 13)
             hy += Math.round(20 * ws) + 3;
         }
         if (headerMode >= 1) {
             float ts = 1.5f; int tw = Math.round(tr.width(title) * ts);
-            Gfx.push(ctx, (width - tw) / 2f, hy, ts); ctx.drawString(tr, title, 0, 0, fa(TEXT, k), true); Gfx.pop(ctx);
+            Gfx.push(ctx, (width - tw) / 2f, hy, ts); ctx.text(tr, title, 0, 0, fa(TEXT, k), true); Gfx.pop(ctx);
             if (headerMode == 2) {
                 Component tag = FrostLogo.ui("Play Better. With Renzo.");
-                ctx.drawString(tr, tag, (width - tr.width(tag)) / 2, hy + 16, fa(VIOLET_LIGHT, k), true);
+                ctx.text(tr, tag, (width - tr.width(tag)) / 2, hy + 16, fa(VIOLET_LIGHT, k), true);
             }
         }
 
@@ -197,7 +197,7 @@ public final class RenzoTitleScreen extends TitleScreen {
         if (nx > width / 2 + colW0() / 2 + 8) {
             box(ctx, nx, my0, nw, mw0, fa(0xD00E0E11, k)); frame(ctx, nx, my0, nw, mw0, fa(0xFF2B2B34, k));
             box(ctx, nx + 6, my0 + (mw0 - 8) / 2, 8, 8, fa(0xFF8B5CF6, k));
-            ctx.drawString(tr, nt, nx + 18, my0 + (mw0 - 9) / 2 + 1, fa(TEXT, k), true);
+            ctx.text(tr, nt, nx + 18, my0 + (mw0 - 9) / 2 + 1, fa(TEXT, k), true);
         }
         // Discord card
         boolean dHot = (mx >= dx && mx < dx + dw && my >= dy && my < dy + dh) || (discordBtn != null && discordBtn.isFocused());
@@ -208,19 +208,19 @@ public final class RenzoTitleScreen extends TitleScreen {
         frame(ctx, dx, dy, dw, dh, fa(lerp(0xFF2B3050, 0xFF7983F5, dg), k));
         ctx.fill(dx + 1, dy + 3, dx + 3, dy + dh - 3, fa(0xFF5865F2, k));                              // Discord blue edge
         Component dl = FrostLogo.discord();
-        if (dl != null) ctx.drawString(tr, dl, dx + 10, dy + dh / 2, fa(0xFFFFFFFF, k), false);          // the glyph sits 11 px above the text line (ascent 18, baseline 7), so +dh/2 centres it
+        if (dl != null) ctx.text(tr, dl, dx + 10, dy + dh / 2, fa(0xFFFFFFFF, k), false);          // the glyph sits 11 px above the text line (ascent 18, baseline 7), so +dh/2 centres it
         int tx = dx + 10 + 30 + 8, tyy = dy + (dh - 19) / 2;
-        ctx.drawString(tr, FrostLogo.ui("Join the Renzo Discord"), tx, tyy, fa(0xFFFFFFFF, k), true);
-        ctx.drawString(tr, FrostLogo.ui("Updates and help"), tx, tyy + 10, fa(dHot ? TEXT : MUTED, k), false);
+        ctx.text(tr, FrostLogo.ui("Join the Renzo Discord"), tx, tyy, fa(0xFFFFFFFF, k), true);
+        ctx.text(tr, FrostLogo.ui("Updates and help"), tx, tyy + 10, fa(dHot ? TEXT : MUTED, k), false);
 
         // footer: both texts keep the same 10 px edge padding; the left one is dropped if the window is too narrow for both
         Component left = lab("Renzo Client"), right = lab("Minecraft " + Minecraft.getInstance().getLaunchedVersion());
         int fy = height - 16, pad = 10, rx = width - tr.width(right) - pad;
         if (pad + 12 + tr.width(left) + 12 < rx) {
             Icons.draw(ctx, "diamond", pad, fy, 1, fa(VIOLET, k));
-            ctx.drawString(tr, left, pad + 12, fy, fa(TEXT, k), true);
+            ctx.text(tr, left, pad + 12, fy, fa(TEXT, k), true);
         }
-        ctx.drawString(tr, right, rx, fy, fa(TEXT, k), true);
+        ctx.text(tr, right, rx, fy, fa(TEXT, k), true);
     }
 
     /** Opens the Discord invite with the system's own opener (the same way the old pause menu did). */

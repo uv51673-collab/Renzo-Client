@@ -4,7 +4,7 @@ import java.io.File;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.events.GuiEventListener;
@@ -186,14 +186,14 @@ public final class RenzoPauseScreen extends PauseScreen {
     private float fade() { return Math.min(1f, (System.nanoTime() - openedAt) / 140_000_000f); }
     private int fa(int argb, float k) { return Gfx.a(argb, Math.round(k * 100)); }
 
-    private void frame(GuiGraphics ctx, int x, int y, int w, int h, int edge) {
+    private void frame(GuiGraphicsExtractor ctx, int x, int y, int w, int h, int edge) {
         ctx.fill(x, y, x + w, y + 1, edge); ctx.fill(x, y + h - 1, x + w, y + h, edge);
         ctx.fill(x, y + 1, x + 1, y + h - 1, edge); ctx.fill(x + w - 1, y + 1, x + w, y + h - 1, edge);
     }
 
     private boolean isPressed(String id) { return pressed.equals(id) && System.nanoTime() - pressedAt < 90_000_000L; }
 
-    private void drawBtn(GuiGraphics ctx, Font tr, Btn b, boolean solid, int mx, int my, float k, boolean compact) {
+    private void drawBtn(GuiGraphicsExtractor ctx, Font tr, Btn b, boolean solid, int mx, int my, float k, boolean compact) {
         boolean hot = b.enabled && b.in(mx, my), press = b.enabled && isPressed(b.id);
         ctx.fill(b.x + 1, b.y + b.h, b.x + b.w - 1, b.y + b.h + 1, fa(0x55000000, k));              // soft shadow under the button
         if (solid || hot) {
@@ -213,17 +213,17 @@ public final class RenzoPauseScreen extends PauseScreen {
         int cxs = b.x + (b.w - (iw + gapx + tw)) / 2, cy = b.y + (b.h - 9) / 2 + (press ? 1 : 0);   // icon and label centred, as in the reference
         if (compact) cxs = b.x + (b.w - iw) / 2;
         Icons.draw(ctx, b.icon, cxs, cy, 1, fa(col, k));
-        if (!compact) ctx.drawString(tr, lab(b.label), cxs + iw + gapx, cy + 1, fa(col, k), true);
+        if (!compact) ctx.text(tr, lab(b.label), cxs + iw + gapx, cy + 1, fa(col, k), true);
     }
 
-    @Override public void renderBackground(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
+    @Override public void extractBackground(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
         super.renderBackground(ctx, mouseX, mouseY, delta);   // the world, softly blurred and darkened by Minecraft itself
     }
 
     @Override
-    public void render(GuiGraphics ctx, int mx, int my, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
         aim(mx, my);
-        super.render(ctx, mx, my, delta);   // background + the (hidden) vanilla widgets
+        super.extractRenderState(ctx, mx, my, delta);   // background + the (hidden) vanilla widgets
         Font tr = font; float k = fade();
         ctx.fill(0, 0, width, height, fa(0x8C000000, k));                                       // the world stays visible, blurred by Minecraft
         ctx.fillGradient(0, 0, width, height * 11 / 20, fa(0x5C0F2A6B, k), 0x00000000);          // a deep blue glow from the top
@@ -238,7 +238,7 @@ public final class RenzoPauseScreen extends PauseScreen {
                 ctx.fill(b.x, b.y, b.x + b.w, b.y + b.h, fa(DARK, k)); frame(ctx, b.x, b.y, b.w, b.h, fa(EDGE, k));
                 int sc = Math.max(1, (b.h - 6) / 8);
                 SkinFace.draw(ctx, b.label, b.x + 6, b.y + (b.h - 8 * sc) / 2, sc, Math.round(k * 100));
-                ctx.drawString(tr, lab(b.label), b.x + 6 + 8 * sc + 6, b.y + (b.h - 8) / 2, fa(TEXT, k), true);
+                ctx.text(tr, lab(b.label), b.x + 6 + 8 * sc + 6, b.y + (b.h - 8) / 2, fa(TEXT, k), true);
             } else drawBtn(ctx, tr, b, solid, mx, my, k, true);
         }
         // logo on top, the name centred under it
@@ -247,16 +247,16 @@ public final class RenzoPauseScreen extends PauseScreen {
             float ts2 = 1.4f; int y = logoY;
             if (logo != null && wmScale > 0) {
                 int lw = Math.round(tr.width(logo) * wmScale);
-                Gfx.push(ctx, (width - lw) / 2f, y, wmScale); ctx.drawString(tr, logo, 0, 0, fa(0xFFFFFFFF, k), false); Gfx.pop(ctx);
+                Gfx.push(ctx, (width - lw) / 2f, y, wmScale); ctx.text(tr, logo, 0, 0, fa(0xFFFFFFFF, k), false); Gfx.pop(ctx);
                 y += Math.round(20 * wmScale) + 3;
             }
             int tw = Math.round(tr.width(title) * ts2);
-            Gfx.push(ctx, (width - tw) / 2f, y, ts2); ctx.drawString(tr, title, 0, 0, fa(TEXT, k), true); Gfx.pop(ctx);
+            Gfx.push(ctx, (width - tw) / 2f, y, ts2); ctx.text(tr, title, 0, 0, fa(TEXT, k), true); Gfx.pop(ctx);
         }
         for (Btn b : center) drawBtn(ctx, tr, b, b.id.equals("store"), mx, my, k, false);
         drawBtn(ctx, tr, disc, true, mx, my, k, false);
         String ver = "Renzo Client " + mc().getLaunchedVersion();
-        Component vt = lab(ver); ctx.drawString(tr, vt, (width - tr.width(vt)) / 2, versionY, fa(MUTED, k), false);
+        Component vt = lab(ver); ctx.text(tr, vt, (width - tr.width(vt)) / 2, versionY, fa(MUTED, k), false);
 
         if (showDiscord) {
             boolean hot = discord.in(mx, my);
@@ -265,17 +265,17 @@ public final class RenzoPauseScreen extends PauseScreen {
             ctx.fill(cardX, cardY, cardX + 3, cardY + cardH, fa(0xFF5865F2, k));                    // Discord blue edge
             ctx.fill(cardX + 4, cardY + 1, cardX + cardW - 1, cardY + 2, fa(0x18FFFFFF, k));
             Component dl = FrostLogo.discord();
-            if (dl != null) ctx.drawString(tr, dl, cardX + 10, cardY + (cardH - 22) / 2, fa(0xFFFFFFFF, k), false);
+            if (dl != null) ctx.text(tr, dl, cardX + 10, cardY + (cardH - 22) / 2, fa(0xFFFFFFFF, k), false);
             int tx = cardX + 10 + 30 + 9, ty2 = cardY + cardH / 2 - 10;
-            ctx.drawString(tr, lab("Join our "), tx, ty2, fa(TEXT, k), true);
-            ctx.drawString(tr, lab("Discord"), tx + tr.width(lab("Join our ")), ty2, fa(0xFF7B86FF, k), true);
-            ctx.drawString(tr, lab("Click here to join"), tx, ty2 + 11, fa(hot ? TEXT : MUTED, k), false);
+            ctx.text(tr, lab("Join our "), tx, ty2, fa(TEXT, k), true);
+            ctx.text(tr, lab("Discord"), tx + tr.width(lab("Join our ")), ty2, fa(0xFF7B86FF, k), true);
+            ctx.text(tr, lab("Click here to join"), tx, ty2 + 11, fa(hot ? TEXT : MUTED, k), false);
         }
         // names of the small icon buttons
         for (Btn b : top) if (b.in(mx, my) && !b.id.equals("profile")) {
             Component lt = lab(b.label); int w = tr.width(lt) + 8, x = Math.max(2, Math.min(width - w - 2, b.x + b.w - w)), y = b.y + b.h + 3;
             ctx.fill(x, y, x + w, y + 12, 0xF0101010); frame(ctx, x, y, w, 12, EDGE_HOVER);
-            ctx.drawString(tr, lt, x + 4, y + 2, b.enabled ? TEXT : MUTED, false);
+            ctx.text(tr, lt, x + 4, y + 2, b.enabled ? TEXT : MUTED, false);
         }
     }
 

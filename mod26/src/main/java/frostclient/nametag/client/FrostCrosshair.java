@@ -3,7 +3,7 @@ package frostclient.nametag.client;
 import frostclient.nametag.FrostConfig;
 import frostclient.nametag.Modules;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** Custom crosshair drawn with fills. Settings are cached and only re-read when the config changes. */
 final class FrostCrosshair {
@@ -21,13 +21,13 @@ final class FrostCrosshair {
         thick = c.flag("crosshair", "thick"); outline = c.flag("crosshair", "outline"); highlight = c.flag("crosshair", "highlight");
     }
 
-    private static void bar(GuiGraphics ctx, int x0, int y0, int x1, int y1, int col) {
+    private static void bar(GuiGraphicsExtractor ctx, int x0, int y0, int x1, int y1, int col) {
         if (outline) ctx.fill(x0 - 1, y0 - 1, x1 + 1, y1 + 1, 0xFF000000);
         ctx.fill(x0, y0, x1, y1, col);
     }
 
     /** Returns true when it handled the crosshair (so the vanilla one must not be drawn). */
-    static boolean draw(GuiGraphics ctx, Minecraft mc) {
+    static boolean draw(GuiGraphicsExtractor ctx, Minecraft mc) {
         FrostConfig c = FrostConfig.get();
         if (c != seen || c.rev != seenRev) load(c);
         if (!on) return false;

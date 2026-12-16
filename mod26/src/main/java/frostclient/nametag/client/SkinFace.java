@@ -2,7 +2,7 @@ package frostclient.nametag.client;
 
 import javax.imageio.ImageIO;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.HashMap;
@@ -45,7 +45,7 @@ final class SkinFace {
     }
 
     /** Draws the face with its top-left at x,y; each skin pixel is `scale` screen pixels (alpha multiplies the colours). */
-    static void draw(GuiGraphics ctx, String name, int x, int y, int scale, int alphaPct) {
+    static void draw(GuiGraphicsExtractor ctx, String name, int x, int y, int scale, int alphaPct) {
         int[] px = CACHE.computeIfAbsent(name == null ? "" : name, SkinFace::load);
         for (int i = 0; i < 64; i++) {
             int cx = x + (i % 8) * scale, cy = y + (i / 8) * scale;

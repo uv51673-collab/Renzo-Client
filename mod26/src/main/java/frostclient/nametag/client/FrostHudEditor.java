@@ -3,7 +3,7 @@ package frostclient.nametag.client;
 import frostclient.nametag.FrostConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -25,7 +25,7 @@ public final class FrostHudEditor extends Screen {
     public FrostHudEditor() { super(Component.literal("Renzo HUD Editor")); }
 
     @Override public boolean isPauseScreen() { return false; }
-    @Override public void renderBackground(GuiGraphics ctx, int mouseX, int mouseY, float delta) { }
+    @Override public void extractBackground(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) { }
 
     @Override
     protected void init() {
@@ -89,7 +89,7 @@ public final class FrostHudEditor extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics ctx, int mx, int my, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
         Font tr = font;
         Minecraft mc = Minecraft.getInstance();
         ctx.fill(0, 0, width, height, 0x55000000);
@@ -127,7 +127,7 @@ public final class FrostHudEditor extends Screen {
             int x = i == FrostHud.dragIdx ? FrostHud.dragX : FrostHud.rx[i], y = i == FrostHud.dragIdx ? FrostHud.dragY : FrostHud.ry[i];
             boolean sel = FrostHud.mod[i].id.equals(selId);
             FrostHud.border(ctx, x - 1, y - 1, FrostHud.rw[i] + 2, FrostHud.rh[i] + 2, sel ? ICE : LINE2);
-            if (y > 10) ctx.drawString(tr, FrostHud.mod[i].name, x, y - 10, sel ? ICE : MUTED, false);
+            if (y > 10) ctx.text(tr, FrostHud.mod[i].name, x, y - 10, sel ? ICE : MUTED, false);
         }
 
         String info;
@@ -137,14 +137,14 @@ public final class FrostHudEditor extends Screen {
             FrostConfig c = FrostConfig.get();
             info = selId + "   scale " + c.scale(selId) + "%   opacity " + c.opacity(selId) + "%";
         }
-        ctx.drawString(tr, info, (width - tr.width(info)) / 2, by - 14, TEXT, true);
+        ctx.text(tr, info, (width - tr.width(info)) / 2, by - 14, TEXT, true);
         for (int i = 0; i < labels.length; i++) {
             int x = bx + i * (bw + 4);
             boolean hv = mx >= x && mx < x + bw && my >= by && my < by + 16;
             ctx.fill(x, by, x + bw, by + 16, hv ? PANEL2 : PANEL);
             FrostHud.border(ctx, x, by, bw, 16, hv ? ICE2 : LINE);
-            ctx.drawString(tr, labels[i], x + (bw - tr.width(labels[i])) / 2, by + 4, hv ? ICE : TEXT, false);
+            ctx.text(tr, labels[i], x + (bw - tr.width(labels[i])) / 2, by + 4, hv ? ICE : TEXT, false);
         }
-        super.render(ctx, mx, my, delta);
+        super.extractRenderState(ctx, mx, my, delta);
     }
 }
