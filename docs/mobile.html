@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minecraft FPS on your phone - Renzo Client</title>
+<meta name="description" content="Settings and light mods that give the most FPS when you play Minecraft Java on a phone.">
+<meta name="theme-color" content="#f4f6fb">
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="site.css">
+<style>
+.m{max-width:720px;margin:0 auto;padding:24px 16px 56px}
+.m h1{font-size:clamp(28px,7vw,40px);line-height:1.15;margin:8px 0 8px}
+.m h2{text-align:left;font-size:22px;margin:32px 0 10px}
+.m .box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin:12px 0}
+.m table{width:100%;border-collapse:collapse;font-size:15px}
+.m td,.m th{text-align:left;padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.m td:last-child{font-weight:700;white-space:nowrap}
+.m li{margin:8px 0}
+.m .fine{color:var(--muted);font-size:14px}
+.m .top{display:flex;align-items:center;gap:10px;font-weight:800}
+.m .top img{width:32px;height:32px;border-radius:9px}
+</style>
+</head>
+<body>
+<main class="m" id="main">
+<a class="top" href="./"><img src="assets/logo.png" alt="" width="32" height="32">Renzo Client</a>
+<h1>More FPS on your phone</h1>
+<p class="fine">A short list of what really costs frames in Minecraft Java and what to turn down. These are the same values the Renzo launcher uses for its Performance Focus profile on PC. Your real FPS depends on your phone and launcher, so change one thing at a time and look at the F3 screen.</p>
+
+<h2>1. Game settings (Options → Video Settings)</h2>
+<div class="box">
+<table>
+<tr><th>Setting</th><th>Set it to</th></tr>
+<tr><td>Render distance</td><td>8 (or 6 for an old phone)</td></tr>
+<tr><td>Simulation distance</td><td>6 (or 5)</td></tr>
+<tr><td>Graphics</td><td>Fast</td></tr>
+<tr><td>Particles</td><td>Minimal</td></tr>
+<tr><td>Entity distance</td><td>50%</td></tr>
+<tr><td>Biome blend</td><td>Off (0)</td></tr>
+<tr><td>Mipmap levels</td><td>0</td></tr>
+<tr><td>VSync</td><td>Off</td></tr>
+</table>
+</div>
+
+<h2>2. Light mods (Fabric)</h2>
+<p>These speed the game up without changing how it plays. Install the Fabric version of each, for your exact Minecraft version. Not every mod exists for every version.</p>
+<div class="box"><ul>
+<li><a href="https://modrinth.com/mod/sodium" rel="noopener">Sodium</a> - faster graphics (the biggest gain).</li>
+<li><a href="https://modrinth.com/mod/lithium" rel="noopener">Lithium</a> - faster game logic.</li>
+<li><a href="https://modrinth.com/mod/ferrite-core" rel="noopener">FerriteCore</a> - less memory.</li>
+<li><a href="https://modrinth.com/mod/entityculling" rel="noopener">Entity Culling</a> - skips things you cannot see.</li>
+<li><a href="https://modrinth.com/mod/immediatelyfast" rel="noopener">ImmediatelyFast</a> - faster menus and on-screen drawing.</li>
+<li><a href="https://modrinth.com/mod/modernfix" rel="noopener">ModernFix</a> - less memory and faster loading.</li>
+</ul></div>
+
+<h2>3. Other things that help</h2>
+<ul>
+<li>Close other apps and turn on your phone's performance or game mode.</li>
+<li>Keep the phone cool: a hot phone slows itself down. Take the case off when playing for long.</li>
+<li>Give the game enough memory, but not almost all of it. If the phone runs out, Android closes the game.</li>
+<li>Use a smaller GUI scale and a lower resolution scale if your launcher has one.</li>
+<li>Play on a low-render-distance server or a small world first.</li>
+</ul>
+
+<p class="fine">The Renzo Client launcher is for Windows and Linux. Renzo does not make a phone launcher; this page is only a tuning guide. Need help? <a href="https://discord.gg/KSjCUWbBGz" rel="noopener">Join the Discord</a>.</p>
+</main>
+</body>
+</html>
