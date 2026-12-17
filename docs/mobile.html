@@ -43,6 +43,36 @@
 </table>
 </div>
 
+<h2>Quick settings generator</h2>
+<div class="box">
+<p class="fine">Pick your phone. Then copy these lines into the <code>options.txt</code> file in your game folder (close the game first), replacing the lines that have the same names.</p>
+<div id="tiers" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+<button class="btn ghost" type="button" data-t="balanced">Good phone</button>
+<button class="btn ghost" type="button" data-t="lowend">Old phone</button>
+<button class="btn primary" type="button" data-t="performance">Max FPS</button>
+</div>
+<pre id="out" style="background:var(--code);border:1px solid var(--line);border-radius:12px;padding:12px;overflow:auto;font-size:14px;margin:0"></pre>
+<div style="margin-top:10px"><button class="btn primary" id="copy" type="button">Copy</button> <span class="fine" id="done"></span></div>
+<p class="fine">Newer versions use graphicsMode (0 = Fast), older versions use fancyGraphics. Both lines are included; the game ignores the one it does not know.</p>
+</div>
+<script>
+(function(){
+var T={
+balanced:{renderDistance:10,simulationDistance:8,particles:1,entityDistanceScaling:0.75,biomeBlendRadius:1,mipmapLevels:2},
+lowend:{renderDistance:6,simulationDistance:5,graphicsMode:0,fancyGraphics:false,particles:2,entityDistanceScaling:0.5,biomeBlendRadius:0,mipmapLevels:0},
+performance:{renderDistance:8,simulationDistance:6,graphicsMode:0,fancyGraphics:false,particles:2,entityDistanceScaling:0.5,biomeBlendRadius:0,mipmapLevels:0,enableVsync:false}};
+var out=document.getElementById('out'),done=document.getElementById('done'),cur='performance';
+function show(){out.textContent=Object.keys(T[cur]).map(function(k){return k+':'+T[cur][k]}).join('\n');done.textContent=''}
+document.getElementById('tiers').addEventListener('click',function(e){var t=e.target.getAttribute&&e.target.getAttribute('data-t');if(t){cur=t;show()}});
+document.getElementById('copy').addEventListener('click',function(){
+ var txt=out.textContent;
+ var ok=function(){done.textContent='Copied'};
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(ok,function(){done.textContent='Select the text and copy it'})}else{done.textContent='Select the text and copy it'}
+});
+show();
+})();
+</script>
+
 <h2>2. Light mods (Fabric)</h2>
 <p>These speed the game up without changing how it plays. Install the Fabric version of each, for your exact Minecraft version. Not every mod exists for every version.</p>
 <div class="box"><ul>
