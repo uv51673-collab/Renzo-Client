@@ -152,7 +152,7 @@ class FakeClient extends EventEmitter {
     await delay(60);
     const act = c.activities[c.activities.length - 1];
     equal(act.details, 'Playing play.example.net', 'shows the server address');
-    equal(act.state, 'On Minecraft 1.21.1 \u00b7 RenzoTheGoat', 'shows the player name and version');
+    equal(act.state, 'On Minecraft 1.21.1', 'shows the version but not the player name');
     equal(act.largeImageKey, 'frost_logo', 'the Renzo logo is always the big image');
     equal(act.smallImageKey, 'https://api.mcsrvstat.us/icon/play.example.net', 'uses the server icon as the side badge when it really loads');
     equal(act.buttons[0].url, 'https://discord.gg/KSjCUWbBGz', 'has the Discord button');

@@ -86,7 +86,7 @@ function createPresence(options = {}) {
       largeImageText: CLIENT_NAME,
     };
     if (current.kind === 'game') {
-      const who = current.player ? ` \u00b7 ${current.player}` : '';
+      const who = '';   // the in-game name is deliberately not shown
       const base = { ...activity, startTimestamp: current.startedAt, buttons: [{ label: 'Join the Renzo Discord', url: DISCORD_URL }] };
       const where = current.where;
       if (where && where.mode === 'server' && where.address) {
