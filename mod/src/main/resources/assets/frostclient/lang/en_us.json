@@ -3,5 +3,6 @@
   "key.category.frostclient.menu": "Renzo Client",
   "key.frost.waypoint": "Add waypoint here",
   "key.frost.editor": "Open HUD Editor",
-  "key.frost.stopwatch": "Stopwatch start/stop"
+  "key.frost.stopwatch": "Stopwatch start/stop",
+  "key.frost.freelook": "Freelook (hold)"
 }

@@ -28,7 +28,7 @@ public class FrostMenuMod implements ClientModInitializer {
     static final boolean TITLE_MENU_ON = true;
 
     private static final int[] COLORS = { 0xFF38BDF8, 0xFF7CFC9A, 0xFFFFD166, 0xFFFF6B6B, 0xFFC792EA, 0xFFFFA45C };
-    private static KeyBinding openMenu, addWaypoint, openEditor, stopwatch;
+    private static KeyBinding openMenu, addWaypoint, openEditor, stopwatch, freelookKey;
     private static boolean sprintHeld, shiftDown;
 
     @Override
@@ -38,11 +38,14 @@ public class FrostMenuMod implements ClientModInitializer {
         addWaypoint = KeyBindingHelper.registerKeyBinding(KeyCompat.make("key.frost.waypoint", GLFW.GLFW_KEY_B));
         openEditor = KeyBindingHelper.registerKeyBinding(KeyCompat.make("key.frost.editor", GLFW.GLFW_KEY_UNKNOWN));
         stopwatch = KeyBindingHelper.registerKeyBinding(KeyCompat.make("key.frost.stopwatch", GLFW.GLFW_KEY_UNKNOWN));
+        freelookKey = KeyBindingHelper.registerKeyBinding(KeyCompat.make("key.frost.freelook", GLFW.GLFW_KEY_LEFT_ALT));
+        Freelook.bind(freelookKey);
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             Stats.tick(client);
             FpsLog.tick(client);
             PresenceLog.tick(client);
+            Freelook.tick(client);
             // ESC in a world: swap Minecraft's pause screen for the Renzo one (exact class match, so other screens are never touched)
             if (PAUSE_MENU_ON && client.world != null && client.currentScreen != null && client.currentScreen.getClass() == GameMenuScreen.class) client.setScreen(new RenzoPauseScreen());
             if (TITLE_MENU_ON && client.world == null && client.currentScreen != null && client.currentScreen.getClass() == TitleScreen.class) client.setScreen(new RenzoTitleScreen());

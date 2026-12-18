@@ -103,6 +103,9 @@ public final class Modules {
             ch("color", "Color", COLOR_NAMES, 0), sw("thick", "Thick lines", false), sw("outline", "Dark outline", true), sw("highlight", "Highlight on target", true));
         text("target", "Target Info", "Name and health of what you aim at", "target", PVP, YELLOW, false, 1, false);
         piece("cooldown", "Attack Cooldown", "Weapon recharge bar", "hourglass", PVP, GREEN, false, 7);
+        other("freelook", "Freelook", "Hold a key to look around without turning your character; the camera glides", "eye", PLAYER, GREEN, false,
+            ch("smooth", "Smoothness", new String[] { "Off", "Low", "Medium", "High" }, 2), ch("mode", "Key mode", new String[] { "Hold", "Toggle" }, 0),
+            sw("third", "Third person while active", true));
         // Movement
         text("speed", "Speed", "How fast you move", "feather", MOVE, GREEN, false, 0, false, ch("unit", "Unit", new String[] { "blocks/s", "km/h" }, 0));
         text("sprintstatus", "Sprint Status", "Are you sprinting", "feather", MOVE, GREEN, false, 0, false);
